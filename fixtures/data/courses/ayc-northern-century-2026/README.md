@@ -100,7 +100,7 @@ inflatable mark move on the day.
 ./dev data load northern-50-2026
 ```
 
-Then, on the run page, press **Import a GPX course**, choose the path the command printed, and answer
+Then, on the run page, press **Upload GPX**, then **Marks for course**, choose the path the command printed, and answer
 **Replace them with the file** when the chart already holds marks. A course read from the route says
 how many marks it read and how many took their rounding side from their note: 4 and 2 for the
 Northern Century, 3 and 1 for the Northern 50.

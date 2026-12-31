@@ -9,6 +9,8 @@ import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 import type { Plan } from "./api";
 import { type Bearings, bearingText, spokenBearing } from "./bearings";
 import { CurrentChevron } from "./bearingGlyphs";
+import type { DownloadFormat, ExportFormat } from "./gpxExport";
+export type { ExportFormat };
 import { clock, courseWarnings, dateOf, elapsed } from "./format";
 import { PlanMessages } from "./PlanMessages";
 import { legStateStyle } from "./planStates";
@@ -27,13 +29,25 @@ import { depthPlansOf } from "./waypoints";
 /** The warning the results table carries while the alternate depth plan is the one shown. */
 const ALTERNATE_WARNING = "This plan may cross areas not covered by existing reference data.";
 
-/** The three files a plan leaves as. All take the body that produced this table. */
-export type ExportFormat = "gpx" | "csv" | "pdf";
-
-const EXPORTS: { format: ExportFormat; label: string; testId: string }[] = [
-  { format: "gpx", label: "Export GPX", testId: "export-gpx" },
-  { format: "csv", label: "Export CSV", testId: "export-csv" },
+/** The download choices in the pulldown (SCRUM-1491), in the agreed order. */
+const DOWNLOADS: { format: DownloadFormat; label: string; testId: string }[] = [
+  { format: "csv", label: "CSV", testId: "download-csv" },
+  { format: "marks", label: "Marks for course", testId: "download-marks" },
+  { format: "waypoints", label: "Waypoints for track", testId: "download-waypoints" },
+  { format: "marks-waypoints", label: "Marks and waypoints", testId: "download-marks-waypoints" },
+  { format: "planned-route", label: "Planned route", testId: "download-planned-route" },
 ];
+
+/** The question before a download that takes one object while the screen holds both. */
+function downloadQuestion(format: DownloadFormat): string | null {
+  if (format === "marks") {
+    return "Marks and waypoints currently shown. Only marks will be downloaded.";
+  }
+  if (format === "waypoints") {
+    return "Marks and waypoints currently shown. Only waypoints will be downloaded.";
+  }
+  return null;
+}
 
 /** The card text the print choice carries (SCRUM-1354, docs/print-view-mockup.html). */
 const PRINT_SCREEN_LINE =
@@ -80,6 +94,9 @@ export function PlanActions({
   onExport,
   exporting = false,
   exportError = null,
+  exportNote = null,
+  markCount = 0,
+  waypointCount = 0,
   onPrint,
   printsMap = true,
   onSave,
@@ -89,6 +106,12 @@ export function PlanActions({
   exporting?: boolean;
   /** The refusal of the last export, shown beside the export buttons (SCRUM-1382). */
   exportError?: string | null;
+  /** An information line after a download (SCRUM-1491), such as marks with no rounding side. */
+  exportNote?: string | null;
+  /** The marks on screen, so a download of one object asks first when both exist (SCRUM-1491). */
+  markCount?: number;
+  /** The plan's waypoints on screen, for the same question (SCRUM-1491). */
+  waypointCount?: number;
   onPrint?: () => void;
   printsMap?: boolean;
   /** Save the plan on screen (SCRUM-1480); absent when the action bar is not in the panel. */
@@ -96,6 +119,38 @@ export function PlanActions({
   /** Close Plan Results (SCRUM-1480); sits beside Print plan in the pinned bottom group. */
   onClose?: () => void;
 }) {
+  // The download pulldown (SCRUM-1491): one control that shows Download until a type is picked.
+  const [downloadOpen, setDownloadOpen] = useState(false);
+  const [confirmDownload, setConfirmDownload] = useState<{
+    format: DownloadFormat;
+    question: string;
+  } | null>(null);
+  const downloadBar = useRef<HTMLDivElement>(null);
+  const downloadTrigger = useRef<HTMLButtonElement>(null);
+  const runDownload = (format: DownloadFormat) => {
+    setDownloadOpen(false);
+    downloadTrigger.current?.focus();
+    const question = downloadQuestion(format);
+    const both = markCount > 0 && waypointCount > 0;
+    if (both && question !== null) {
+      setConfirmDownload({ format, question });
+      return;
+    }
+    onExport(format);
+  };
+  // A press outside the download control closes its menu.
+  useEffect(() => {
+    if (!downloadOpen) {
+      return;
+    }
+    const onPointerDown = (event: MouseEvent) => {
+      if (downloadBar.current !== null && !downloadBar.current.contains(event.target as Node)) {
+        setDownloadOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", onPointerDown);
+    return () => document.removeEventListener("mousedown", onPointerDown);
+  }, [downloadOpen]);
   // The print choice popup (SCRUM-1354): two cards, one for the server PDF and one for the
   // browser print of this screen. Focus moves to the first card on open, the arrow keys move
   // between the cards, and Escape closes and returns focus to the Print plan button.
@@ -157,18 +212,91 @@ export function PlanActions({
 
   return (
     <div ref={bar} className="relative flex flex-wrap items-center gap-3" data-testid="plan-actions">
-      {EXPORTS.map(({ format, label, testId }) => (
+      <div ref={downloadBar} className="relative">
         <button
+          ref={downloadTrigger}
           className="cursor-pointer rounded-[0.4rem] border border-accent bg-transparent px-[0.9rem] py-[0.45rem] font-[inherit] text-accent disabled:cursor-default disabled:opacity-50"
-          key={format}
           type="button"
           disabled={exporting}
-          data-testid={testId}
-          onClick={() => onExport(format)}
+          data-testid="download-plan"
+          aria-haspopup="menu"
+          aria-expanded={downloadOpen}
+          aria-controls="download-plan-menu"
+          onClick={() => setDownloadOpen((open) => !open)}
+          onKeyDown={(event) => {
+            if (event.key === "Escape") {
+              setDownloadOpen(false);
+            }
+          }}
         >
-          {label}
+          Download ▾
         </button>
-      ))}
+        {downloadOpen ? (
+          <div
+            id="download-plan-menu"
+            role="menu"
+            aria-label="Download choices"
+            className="absolute bottom-full left-0 z-20 mb-1 min-w-[13rem] rounded-[0.55rem] border border-hairline bg-panel p-[0.3rem] shadow-[0_8px_20px_rgba(29,36,51,0.14)]"
+            onKeyDown={(event) => {
+              if (event.key === "Escape") {
+                event.preventDefault();
+                setDownloadOpen(false);
+                downloadTrigger.current?.focus();
+              } else if (event.key === "Tab") {
+                setDownloadOpen(false);
+              }
+            }}
+          >
+            {DOWNLOADS.map(({ format, label, testId }) => (
+              <button
+                key={format}
+                type="button"
+                role="menuitem"
+                disabled={exporting}
+                data-testid={testId}
+                className="block w-full cursor-pointer rounded-[0.4rem] border-0 bg-transparent px-[0.6rem] py-[0.4rem] text-left font-[inherit] text-[0.85rem] text-ink hover:bg-sea disabled:cursor-default disabled:opacity-50"
+                onClick={() => runDownload(format)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        ) : null}
+      </div>
+      {confirmDownload === null ? null : (
+        <div
+          className="flex basis-full flex-wrap items-center gap-3 rounded-[0.6rem] border border-hairline bg-panel px-3 py-2"
+          role="group"
+          aria-label="Confirm the download"
+          data-testid="download-confirm"
+        >
+          <span role="status" className="m-0 text-sm text-muted">
+            {confirmDownload.question}
+          </span>
+          <button
+            type="button"
+            className="cursor-pointer rounded-[0.4rem] border border-accent bg-transparent px-[0.9rem] py-[0.35rem] font-[inherit] text-accent"
+            data-testid="download-confirm-yes"
+            onClick={() => {
+              const held = confirmDownload;
+              setConfirmDownload(null);
+              if (held !== null) {
+                onExport(held.format);
+              }
+            }}
+          >
+            Download
+          </button>
+          <button
+            type="button"
+            className="cursor-pointer rounded-[0.4rem] border border-hairline bg-transparent px-[0.9rem] py-[0.35rem] font-[inherit] text-muted"
+            data-testid="download-confirm-cancel"
+            onClick={() => setConfirmDownload(null)}
+          >
+            Cancel
+          </button>
+        </div>
+      )}
       {onPrint ? (
         <>
           <button
@@ -280,6 +408,15 @@ export function PlanActions({
           Close
         </button>
       ) : null}
+      {exportNote === null ? null : (
+        <p
+          className="m-0 basis-full rounded-[0.6rem] border border-hairline bg-panel px-3 py-2 text-[0.8rem] text-muted"
+          role="status"
+          data-testid="export-note"
+        >
+          {exportNote}
+        </p>
+      )}
       {exportError === null ? null : (
         <p
           className="m-0 basis-full rounded-[0.6rem] border border-alert-edge bg-alert-bg px-3 py-2 text-[0.8rem] text-alert-ink"
@@ -299,6 +436,9 @@ export function Schedule({
   onExport,
   exporting = false,
   exportError = null,
+  exportNote = null,
+  markCount = 0,
+  waypointCount = 0,
   onPrint,
   printsMap = true,
   atSeconds = null,
@@ -312,6 +452,12 @@ export function Schedule({
   exporting?: boolean;
   /** The refusal of the last export, shown beside the export buttons (SCRUM-1382). */
   exportError?: string | null;
+  /** An information line after a download (SCRUM-1491). */
+  exportNote?: string | null;
+  /** The marks on screen, for the download question (SCRUM-1491). */
+  markCount?: number;
+  /** The plan's waypoints on screen, for the download question (SCRUM-1491). */
+  waypointCount?: number;
   /**
    * Print the plan, chart and tables together (SCRUM-830). Absent inside the print view itself, which
    * already is the copy, and in a test that only reads the table.
@@ -634,6 +780,9 @@ export function Schedule({
           onExport={onExport}
           exporting={exporting}
           exportError={exportError}
+          exportNote={exportNote}
+          markCount={markCount}
+          waypointCount={waypointCount}
           onPrint={onPrint}
           printsMap={printsMap}
         />

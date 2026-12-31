@@ -50,7 +50,7 @@ describe("DuplicateCourse", () => {
     expect(onUse).toHaveBeenCalled();
     expect(onImportAgain).not.toHaveBeenCalled();
 
-    fireEvent.click(screen.getByRole("button", { name: "Import it again" }));
+    fireEvent.click(screen.getByRole("button", { name: "Upload it again" }));
     expect(onImportAgain).toHaveBeenCalled();
   });
 });

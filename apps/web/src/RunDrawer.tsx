@@ -37,6 +37,9 @@ export function RunDrawer({
   busy,
   onExport,
   exportError = null,
+  exportNote = null,
+  markCount = 0,
+  waypointCount = 0,
   onPrint,
   printable,
   legId,
@@ -80,6 +83,11 @@ export function RunDrawer({
   onExport: (format: ExportFormat) => void;
   /** The refusal of the last export, shown beside the export buttons (SCRUM-1382). */
   exportError?: string | null;
+  /** An information line after a download (SCRUM-1491). */
+  exportNote?: string | null;
+  /** The marks and waypoints on screen, for the download question (SCRUM-1491). */
+  markCount?: number;
+  waypointCount?: number;
   onPrint: () => void;
   /** Whether the chart's licence lets it be printed; a licensed-for-display chart cannot. */
   printable: boolean;
@@ -221,6 +229,10 @@ export function RunDrawer({
               atSeconds={atSeconds}
               exporting={busy}
               onExport={onExport}
+              exportError={exportError}
+              exportNote={exportNote}
+              markCount={markCount}
+              waypointCount={waypointCount}
               onPrint={onPrint}
               printsMap={printable}
               actions={false}
@@ -309,6 +321,9 @@ export function RunDrawer({
               onExport={onExport}
               exporting={busy}
               exportError={exportError}
+              exportNote={exportNote}
+              markCount={markCount}
+              waypointCount={waypointCount}
               onPrint={onPrint}
               printsMap={printable}
               onSave={() => setSaveToken((count) => count + 1)}

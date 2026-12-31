@@ -54,7 +54,7 @@ describe("importing a course", () => {
     pick({ name: "huge.gpx", size: MAX_GPX_BYTES + 1, text: read } as unknown as File);
 
     expect((await screen.findByRole("alert")).textContent).toBe(
-      "a GPX import carries at most 2 MB and this file is 2.0 MB",
+      "a GPX upload carries at most 2 MB and this file is 2.0 MB",
     );
     expect(read).not.toHaveBeenCalled();
     expect(onImport).not.toHaveBeenCalled();
@@ -84,6 +84,45 @@ describe("importing a course", () => {
 
     expect(onImport).not.toHaveBeenCalled();
     expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("offers Marks for course in one Upload GPX pulldown and does nothing before a pick (SCRUM-1491)", () => {
+    const onImport = vi.fn();
+    render(<GpxImport onImport={onImport} />);
+
+    const trigger = screen.getByRole("button", { name: "Upload GPX ▾" });
+    expect(screen.queryByRole("menu", { name: "Upload GPX choices" })).toBeNull();
+    expect(onImport).not.toHaveBeenCalled();
+
+    fireEvent.click(trigger);
+    const items = screen.getAllByRole("menuitem");
+    expect(items.map((item) => item.textContent)).toEqual(["Marks for course"]);
+  });
+
+  it("asks before it uploads marks only from a file that also holds tracks (SCRUM-1491)", async () => {
+    const onImport = vi.fn();
+    render(<GpxImport onImport={onImport} />);
+    const both = `<?xml version="1.0"?>
+<gpx xmlns="http://www.topografix.com/GPX/1/1" version="1.1" creator="test">
+  <wpt lat="47.2" lon="-122.4"><name>Start</name></wpt>
+  <wpt lat="47.3" lon="-122.5"><name>Finish</name></wpt>
+  <trk><trkseg><trkpt lat="47.25" lon="-122.45"/></trkseg></trk>
+</gpx>`;
+
+    pick(chosen(both));
+
+    const question = await screen.findByTestId("upload-confirm");
+    expect(question).toHaveTextContent(
+      "The file you specified contains marks and tracks. Only marks will be uploaded.",
+    );
+    expect(onImport).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByTestId("upload-confirm")).toBeNull();
+    expect(onImport).not.toHaveBeenCalled();
+
+    pick(chosen(both));
+    fireEvent.click(await screen.findByRole("button", { name: "Upload" }));
+    await waitFor(() => expect(onImport).toHaveBeenCalledTimes(1));
   });
 });
 

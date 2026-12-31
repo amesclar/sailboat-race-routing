@@ -81,7 +81,7 @@
    "files": [
     "fixtures/data/courses/offshore-no-current-course.gpx"
    ],
-   "load": "open the run page, press 'Import a GPX course', choose fixtures/data/courses/offshore-no-current-course.gpx",
+   "load": "open the run page, press 'Upload GPX', then 'Marks for course', choose fixtures/data/courses/offshore-no-current-course.gpx",
    "tickets": [
     "SCRUM-1371"
    ],
@@ -133,7 +133,7 @@
     "fixtures/data/courses/deception-pass-current-course.gpx"
    ],
    "depth_chart": "apps/api/app/data/depth/noaa-enc-admiralty-inlet-depth.geojson.gz",
-   "load": "open the run page, press 'Import a GPX course', choose fixtures/data/courses/deception-pass-current-course.gpx",
+   "load": "open the run page, press 'Upload GPX', then 'Marks for course', choose fixtures/data/courses/deception-pass-current-course.gpx",
    "tickets": [
     "SCRUM-1415"
    ],
@@ -162,7 +162,7 @@
     "fixtures/data/courses/san-juan-offshore.gpx"
    ],
    "depth_chart": "apps/api/app/data/depth/noaa-enc-san-juan-islands-depth.geojson.gz",
-   "load": "open the run page, press 'Import a GPX course', choose fixtures/data/courses/san-juan-offshore.gpx",
+   "load": "open the run page, press 'Upload GPX', then 'Marks for course', choose fixtures/data/courses/san-juan-offshore.gpx",
    "tickets": [
     "SCRUM-1074",
     "SCRUM-1025",
@@ -242,7 +242,7 @@
     "apps/web/src/fixtures/gpx/sample-gpx-course.gpx"
    ],
    "depth_chart": "apps/api/app/data/depth/noaa-enc-san-juan-islands-depth.geojson.gz",
-   "load": "open the run page, press 'Download sample GPX' (or 'Import a GPX course' and choose apps/web/src/fixtures/gpx/sample-gpx-course.gpx)",
+   "load": "open the run page, press 'Download sample GPX' (or 'Upload GPX', then 'Marks for course' and choose apps/web/src/fixtures/gpx/sample-gpx-course.gpx)",
    "tickets": [
     "SCRUM-1201"
    ],
@@ -351,7 +351,7 @@
     "fixtures/data/courses/san-juan-6-marks.gpx"
    ],
    "depth_chart": "apps/api/app/data/depth/noaa-enc-san-juan-islands-depth.geojson.gz",
-   "load": "open the run page, press 'Import a GPX course', choose fixtures/data/courses/san-juan-6-marks.gpx",
+   "load": "open the run page, press 'Upload GPX', then 'Marks for course', choose fixtures/data/courses/san-juan-6-marks.gpx",
    "tickets": [
     "SCRUM-1074",
     "SCRUM-1025",
@@ -372,7 +372,7 @@
     "fixtures/data/courses/ayc-center-strait-series-2026/lawson-reef-2026.gpx"
    ],
    "depth_chart": "apps/api/app/data/depth/noaa-enc-san-juan-islands-depth.geojson.gz",
-   "load": "open the run page, press 'Import a GPX course', choose fixtures/data/courses/ayc-center-strait-series-2026/lawson-reef-2026.gpx",
+   "load": "open the run page, press 'Upload GPX', then 'Marks for course', choose fixtures/data/courses/ayc-center-strait-series-2026/lawson-reef-2026.gpx",
    "tickets": [
     "SCRUM-1375"
    ],
@@ -388,7 +388,7 @@
     "fixtures/data/courses/ayc-center-strait-series-2026/smith-island-2026.gpx"
    ],
    "depth_chart": "apps/api/app/data/depth/noaa-enc-san-juan-islands-depth.geojson.gz",
-   "load": "open the run page, press 'Import a GPX course', choose fixtures/data/courses/ayc-center-strait-series-2026/smith-island-2026.gpx",
+   "load": "open the run page, press 'Upload GPX', then 'Marks for course', choose fixtures/data/courses/ayc-center-strait-series-2026/smith-island-2026.gpx",
    "tickets": [
     "SCRUM-1375"
    ],
@@ -404,7 +404,7 @@
     "fixtures/data/courses/ayc-center-strait-series-2026/davidson-rock-2026.gpx"
    ],
    "depth_chart": "apps/api/app/data/depth/noaa-enc-san-juan-islands-depth.geojson.gz",
-   "load": "open the run page, press 'Import a GPX course', choose fixtures/data/courses/ayc-center-strait-series-2026/davidson-rock-2026.gpx",
+   "load": "open the run page, press 'Upload GPX', then 'Marks for course', choose fixtures/data/courses/ayc-center-strait-series-2026/davidson-rock-2026.gpx",
    "tickets": [
     "SCRUM-1375"
    ],
@@ -419,7 +419,7 @@
    "files": [
     "fixtures/data/courses/ayc-northern-century-2026/northern-century-2026.gpx"
    ],
-   "load": "open the run page, press 'Import a GPX course', choose fixtures/data/courses/ayc-northern-century-2026/northern-century-2026.gpx",
+   "load": "open the run page, press 'Upload GPX', then 'Marks for course', choose fixtures/data/courses/ayc-northern-century-2026/northern-century-2026.gpx",
    "tickets": [
     "SCRUM-1375",
     "SCRUM-1419"
@@ -436,7 +436,7 @@
     "fixtures/data/courses/ayc-northern-century-2026/northern-50-2026.gpx"
    ],
    "depth_chart": "apps/api/app/data/depth/noaa-enc-san-juan-islands-depth.geojson.gz",
-   "load": "open the run page, press 'Import a GPX course', choose fixtures/data/courses/ayc-northern-century-2026/northern-50-2026.gpx",
+   "load": "open the run page, press 'Upload GPX', then 'Marks for course', choose fixtures/data/courses/ayc-northern-century-2026/northern-50-2026.gpx",
    "tickets": [
     "SCRUM-1375"
    ],
@@ -452,7 +452,7 @@
     "fixtures/data/courses/oiyc-benson-cup-2026/benson-cup-2026-cw.gpx"
    ],
    "depth_chart": "apps/api/app/data/depth/noaa-enc-san-juan-islands-depth.geojson.gz",
-   "load": "open the run page, press 'Import a GPX course', choose fixtures/data/courses/oiyc-benson-cup-2026/benson-cup-2026-cw.gpx",
+   "load": "open the run page, press 'Upload GPX', then 'Marks for course', choose fixtures/data/courses/oiyc-benson-cup-2026/benson-cup-2026-cw.gpx",
    "tickets": [
     "SCRUM-1375"
    ],
@@ -468,7 +468,7 @@
     "fixtures/data/courses/oiyc-benson-cup-2026/benson-cup-2026-ccw.gpx"
    ],
    "depth_chart": "apps/api/app/data/depth/noaa-enc-san-juan-islands-depth.geojson.gz",
-   "load": "open the run page, press 'Import a GPX course', choose fixtures/data/courses/oiyc-benson-cup-2026/benson-cup-2026-ccw.gpx",
+   "load": "open the run page, press 'Upload GPX', then 'Marks for course', choose fixtures/data/courses/oiyc-benson-cup-2026/benson-cup-2026-ccw.gpx",
    "tickets": [
     "SCRUM-1375"
    ],
@@ -484,7 +484,7 @@
     "fixtures/data/courses/oiyc-benson-cup-2026/benson-cup-2026-short.gpx"
    ],
    "depth_chart": "apps/api/app/data/depth/noaa-enc-san-juan-islands-depth.geojson.gz",
-   "load": "open the run page, press 'Import a GPX course', choose fixtures/data/courses/oiyc-benson-cup-2026/benson-cup-2026-short.gpx",
+   "load": "open the run page, press 'Upload GPX', then 'Marks for course', choose fixtures/data/courses/oiyc-benson-cup-2026/benson-cup-2026-short.gpx",
    "tickets": [
     "SCRUM-1375"
    ],
@@ -500,7 +500,7 @@
     "fixtures/data/courses/oiyc-round-orcas-2026/round-orcas-2026-cw.gpx"
    ],
    "depth_chart": "apps/api/app/data/depth/noaa-enc-san-juan-islands-depth.geojson.gz",
-   "load": "open the run page, press 'Import a GPX course', choose fixtures/data/courses/oiyc-round-orcas-2026/round-orcas-2026-cw.gpx",
+   "load": "open the run page, press 'Upload GPX', then 'Marks for course', choose fixtures/data/courses/oiyc-round-orcas-2026/round-orcas-2026-cw.gpx",
    "tickets": [
     "SCRUM-1375"
    ],
@@ -516,7 +516,7 @@
     "fixtures/data/courses/oiyc-round-orcas-2026/round-orcas-2026-ccw.gpx"
    ],
    "depth_chart": "apps/api/app/data/depth/noaa-enc-san-juan-islands-depth.geojson.gz",
-   "load": "open the run page, press 'Import a GPX course', choose fixtures/data/courses/oiyc-round-orcas-2026/round-orcas-2026-ccw.gpx",
+   "load": "open the run page, press 'Upload GPX', then 'Marks for course', choose fixtures/data/courses/oiyc-round-orcas-2026/round-orcas-2026-ccw.gpx",
    "tickets": [
     "SCRUM-1375"
    ],
@@ -532,7 +532,7 @@
     "fixtures/data/courses/oiyc-round-orcas-2026/round-orcas-2026-short-ccw.gpx"
    ],
    "depth_chart": "apps/api/app/data/depth/noaa-enc-san-juan-islands-depth.geojson.gz",
-   "load": "open the run page, press 'Import a GPX course', choose fixtures/data/courses/oiyc-round-orcas-2026/round-orcas-2026-short-ccw.gpx",
+   "load": "open the run page, press 'Upload GPX', then 'Marks for course', choose fixtures/data/courses/oiyc-round-orcas-2026/round-orcas-2026-short-ccw.gpx",
    "tickets": [
     "SCRUM-1375"
    ],
@@ -548,7 +548,7 @@
     "fixtures/data/courses/oiyc-round-orcas-2026/round-orcas-2026-short-cw.gpx"
    ],
    "depth_chart": "apps/api/app/data/depth/noaa-enc-san-juan-islands-depth.geojson.gz",
-   "load": "open the run page, press 'Import a GPX course', choose fixtures/data/courses/oiyc-round-orcas-2026/round-orcas-2026-short-cw.gpx",
+   "load": "open the run page, press 'Upload GPX', then 'Marks for course', choose fixtures/data/courses/oiyc-round-orcas-2026/round-orcas-2026-short-cw.gpx",
    "tickets": [
     "SCRUM-1375"
    ],
@@ -563,7 +563,7 @@
     "fixtures/data/courses/round-the-county-2026/day-1-long.gpx"
    ],
    "depth_chart": "apps/api/app/data/depth/noaa-enc-san-juan-islands-depth.geojson.gz",
-   "load": "open the run page, press 'Import a GPX course', choose fixtures/data/courses/round-the-county-2026/day-1-long.gpx",
+   "load": "open the run page, press 'Upload GPX', then 'Marks for course', choose fixtures/data/courses/round-the-county-2026/day-1-long.gpx",
    "tickets": [
     "SCRUM-1078",
     "SCRUM-1421",
@@ -581,7 +581,7 @@
     "fixtures/data/courses/round-the-county-2026/day-1-short.gpx"
    ],
    "depth_chart": "apps/api/app/data/depth/noaa-enc-san-juan-islands-depth.geojson.gz",
-   "load": "open the run page, press 'Import a GPX course', choose fixtures/data/courses/round-the-county-2026/day-1-short.gpx",
+   "load": "open the run page, press 'Upload GPX', then 'Marks for course', choose fixtures/data/courses/round-the-county-2026/day-1-short.gpx",
    "tickets": [
     "SCRUM-1078"
    ],
@@ -597,7 +597,7 @@
     "fixtures/data/courses/round-the-county-2026/day-2-long.gpx"
    ],
    "depth_chart": "apps/api/app/data/depth/noaa-enc-san-juan-islands-depth.geojson.gz",
-   "load": "open the run page, press 'Import a GPX course', choose fixtures/data/courses/round-the-county-2026/day-2-long.gpx",
+   "load": "open the run page, press 'Upload GPX', then 'Marks for course', choose fixtures/data/courses/round-the-county-2026/day-2-long.gpx",
    "tickets": [
     "SCRUM-1078"
    ],
@@ -613,7 +613,7 @@
     "fixtures/data/courses/round-the-county-2026/day-2-short.gpx"
    ],
    "depth_chart": "apps/api/app/data/depth/noaa-enc-san-juan-islands-depth.geojson.gz",
-   "load": "open the run page, press 'Import a GPX course', choose fixtures/data/courses/round-the-county-2026/day-2-short.gpx",
+   "load": "open the run page, press 'Upload GPX', then 'Marks for course', choose fixtures/data/courses/round-the-county-2026/day-2-short.gpx",
    "tickets": [
     "SCRUM-1078"
    ],
@@ -629,7 +629,7 @@
     "fixtures/data/courses/round-whidbey-2026/round-whidbey-2026.gpx"
    ],
    "depth_chart": "apps/api/app/data/depth/noaa-enc-admiralty-inlet-depth.geojson.gz",
-   "load": "open the run page, press 'Import a GPX course', choose fixtures/data/courses/round-whidbey-2026/round-whidbey-2026.gpx",
+   "load": "open the run page, press 'Upload GPX', then 'Marks for course', choose fixtures/data/courses/round-whidbey-2026/round-whidbey-2026.gpx",
    "tickets": [
     "SCRUM-1079"
    ],
@@ -645,7 +645,7 @@
     "fixtures/data/courses/round-whidbey-2026/round-whidbey-2026-sprint.gpx"
    ],
    "depth_chart": "apps/api/app/data/depth/noaa-enc-admiralty-inlet-depth.geojson.gz",
-   "load": "open the run page, press 'Import a GPX course', choose fixtures/data/courses/round-whidbey-2026/round-whidbey-2026-sprint.gpx",
+   "load": "open the run page, press 'Upload GPX', then 'Marks for course', choose fixtures/data/courses/round-whidbey-2026/round-whidbey-2026-sprint.gpx",
    "tickets": [
     "SCRUM-1079"
    ],
@@ -661,7 +661,7 @@
     "fixtures/data/courses/round-whidbey-2026/round-whidbey-2026-along-whidbey.gpx"
    ],
    "depth_chart": "apps/api/app/data/depth/noaa-enc-admiralty-inlet-depth.geojson.gz",
-   "load": "open the run page, press 'Import a GPX course', choose fixtures/data/courses/round-whidbey-2026/round-whidbey-2026-along-whidbey.gpx",
+   "load": "open the run page, press 'Upload GPX', then 'Marks for course', choose fixtures/data/courses/round-whidbey-2026/round-whidbey-2026-along-whidbey.gpx",
    "tickets": [
     "SCRUM-1079"
    ],
@@ -678,7 +678,7 @@
     "fixtures/data/courses/byc-long-distance-2026/vendovi-island-2026-short.gpx"
    ],
    "depth_chart": "apps/api/app/data/depth/noaa-enc-byc-bellingham-bay-depth.geojson.gz",
-   "load": "open the run page, press 'Import a GPX course', choose fixtures/data/courses/byc-long-distance-2026/vendovi-island-2026-short.gpx",
+   "load": "open the run page, press 'Upload GPX', then 'Marks for course', choose fixtures/data/courses/byc-long-distance-2026/vendovi-island-2026-short.gpx",
    "tickets": [
     "SCRUM-1359"
    ],
@@ -694,7 +694,7 @@
     "fixtures/data/courses/byc-long-distance-2026/vendovi-island-2026-long.gpx"
    ],
    "depth_chart": "apps/api/app/data/depth/noaa-enc-byc-bellingham-bay-depth.geojson.gz",
-   "load": "open the run page, press 'Import a GPX course', choose fixtures/data/courses/byc-long-distance-2026/vendovi-island-2026-long.gpx",
+   "load": "open the run page, press 'Upload GPX', then 'Marks for course', choose fixtures/data/courses/byc-long-distance-2026/vendovi-island-2026-long.gpx",
    "tickets": [
     "SCRUM-1359"
    ],
@@ -710,7 +710,7 @@
     "fixtures/data/courses/byc-long-distance-2026/governors-point-2026-short.gpx"
    ],
    "depth_chart": "apps/api/app/data/depth/noaa-enc-byc-bellingham-bay-depth.geojson.gz",
-   "load": "open the run page, press 'Import a GPX course', choose fixtures/data/courses/byc-long-distance-2026/governors-point-2026-short.gpx",
+   "load": "open the run page, press 'Upload GPX', then 'Marks for course', choose fixtures/data/courses/byc-long-distance-2026/governors-point-2026-short.gpx",
    "tickets": [
     "SCRUM-1359"
    ],
@@ -726,7 +726,7 @@
     "fixtures/data/courses/byc-long-distance-2026/governors-point-2026-long.gpx"
    ],
    "depth_chart": "apps/api/app/data/depth/noaa-enc-byc-bellingham-bay-depth.geojson.gz",
-   "load": "open the run page, press 'Import a GPX course', choose fixtures/data/courses/byc-long-distance-2026/governors-point-2026-long.gpx",
+   "load": "open the run page, press 'Upload GPX', then 'Marks for course', choose fixtures/data/courses/byc-long-distance-2026/governors-point-2026-long.gpx",
    "tickets": [
     "SCRUM-1359"
    ],
@@ -741,7 +741,7 @@
    "files": [
     "fixtures/data/courses/byc-long-distance-2026/point-roberts-2026-short.gpx"
    ],
-   "load": "open the run page, press 'Import a GPX course', choose fixtures/data/courses/byc-long-distance-2026/point-roberts-2026-short.gpx",
+   "load": "open the run page, press 'Upload GPX', then 'Marks for course', choose fixtures/data/courses/byc-long-distance-2026/point-roberts-2026-short.gpx",
    "tickets": [
     "SCRUM-1359"
    ],
@@ -757,7 +757,7 @@
    "files": [
     "fixtures/data/courses/byc-long-distance-2026/point-roberts-2026-long.gpx"
    ],
-   "load": "open the run page, press 'Import a GPX course', choose fixtures/data/courses/byc-long-distance-2026/point-roberts-2026-long.gpx",
+   "load": "open the run page, press 'Upload GPX', then 'Marks for course', choose fixtures/data/courses/byc-long-distance-2026/point-roberts-2026-long.gpx",
    "tickets": [
     "SCRUM-1359"
    ],
@@ -774,7 +774,7 @@
     "fixtures/data/courses/byc-long-distance-2026/marmetta-cup-2026.gpx"
    ],
    "depth_chart": "apps/api/app/data/depth/noaa-enc-byc-bellingham-bay-depth.geojson.gz",
-   "load": "open the run page, press 'Import a GPX course', choose fixtures/data/courses/byc-long-distance-2026/marmetta-cup-2026.gpx",
+   "load": "open the run page, press 'Upload GPX', then 'Marks for course', choose fixtures/data/courses/byc-long-distance-2026/marmetta-cup-2026.gpx",
    "tickets": [
     "SCRUM-1359"
    ],
@@ -790,7 +790,7 @@
     "fixtures/data/courses/byc-long-distance-2026/round-lummi-2026-cw.gpx"
    ],
    "depth_chart": "apps/api/app/data/depth/noaa-enc-byc-bellingham-bay-depth.geojson.gz",
-   "load": "open the run page, press 'Import a GPX course', choose fixtures/data/courses/byc-long-distance-2026/round-lummi-2026-cw.gpx",
+   "load": "open the run page, press 'Upload GPX', then 'Marks for course', choose fixtures/data/courses/byc-long-distance-2026/round-lummi-2026-cw.gpx",
    "tickets": [
     "SCRUM-1359"
    ],
@@ -806,7 +806,7 @@
     "fixtures/data/courses/byc-long-distance-2026/round-lummi-2026-ccw.gpx"
    ],
    "depth_chart": "apps/api/app/data/depth/noaa-enc-byc-bellingham-bay-depth.geojson.gz",
-   "load": "open the run page, press 'Import a GPX course', choose fixtures/data/courses/byc-long-distance-2026/round-lummi-2026-ccw.gpx",
+   "load": "open the run page, press 'Upload GPX', then 'Marks for course', choose fixtures/data/courses/byc-long-distance-2026/round-lummi-2026-ccw.gpx",
    "tickets": [
     "SCRUM-1359"
    ],
@@ -822,7 +822,7 @@
     "fixtures/data/courses/byc-long-distance-2026/jack-island-2026-short.gpx"
    ],
    "depth_chart": "apps/api/app/data/depth/noaa-enc-byc-bellingham-bay-depth.geojson.gz",
-   "load": "open the run page, press 'Import a GPX course', choose fixtures/data/courses/byc-long-distance-2026/jack-island-2026-short.gpx",
+   "load": "open the run page, press 'Upload GPX', then 'Marks for course', choose fixtures/data/courses/byc-long-distance-2026/jack-island-2026-short.gpx",
    "tickets": [
     "SCRUM-1359"
    ],
@@ -838,7 +838,7 @@
     "fixtures/data/courses/byc-long-distance-2026/jack-island-2026-long.gpx"
    ],
    "depth_chart": "apps/api/app/data/depth/noaa-enc-byc-bellingham-bay-depth.geojson.gz",
-   "load": "open the run page, press 'Import a GPX course', choose fixtures/data/courses/byc-long-distance-2026/jack-island-2026-long.gpx",
+   "load": "open the run page, press 'Upload GPX', then 'Marks for course', choose fixtures/data/courses/byc-long-distance-2026/jack-island-2026-long.gpx",
    "tickets": [
     "SCRUM-1359"
    ],

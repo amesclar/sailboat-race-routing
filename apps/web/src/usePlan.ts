@@ -17,6 +17,14 @@ import {
   postJson,
 } from "./api";
 import { type ConditionInputs, changeMargin, startsAt } from "./conditions";
+import {
+  gpxFileName,
+  marksAndWaypointsGpx,
+  marksGpx,
+  marksNameRoundingSide,
+  saveTextFile,
+  waypointsGpx,
+} from "./gpxExport";
 import { type PlanInputs, savedPlanInputs } from "./planInputs";
 import {
   planRequestFor,
@@ -133,6 +141,8 @@ export function usePlan({
   // An opened saved plan's frozen weather source (SCRUM-1496), so the footer reads the saved
   // record only. Cleared when a fresh plan or a replan replaces it.
   const [savedSource, setSavedSource] = useState<ConditionsSource | null>(null);
+  // The name of the saved plan on screen, for its download file names (SCRUM-1491).
+  const [savedName, setSavedName] = useState<string | null>(null);
   // The page inputs at the moment the plan on screen was set or opened (SCRUM-1353): a later
   // change makes the panel say the plan no longer fits the current inputs.
   const [pageInputsAtPlan, setPageInputsAtPlan] = useState<PageInputs | null>(null);
@@ -256,6 +266,7 @@ export function usePlan({
       // A fresh evaluation is not the saved plan that was on screen a moment ago.
       setOpenSavedId(null);
       setSavedSource(null);
+      setSavedName(null);
       setModelNote(null);
       // Save as in the mark-move alert (SCRUM-1422): the solved plan is also kept as a new saved
       // plan, named by the server for its start, and becomes the saved plan on screen.
@@ -269,15 +280,84 @@ export function usePlan({
         setPlanInputs(savedPlanInputs(saved.inputs));
         setOpenSavedId(saved.id);
         setSavedSource(saved.inputs.conditions_source ?? null);
+        setSavedName(saved.name);
         setModelNote(null);
       }
       // The plan is the point of the modal: closing it reveals the schedule in the drawer.
       onPlanned();
     });
 
-  const exportPlan = (format: ExportFormat, report?: (message: string) => void) =>
+  const exportPlan = (
+    format: ExportFormat,
+    report?: (message: string | null) => void,
+    note?: (message: string | null) => void,
+  ) =>
     act(async () => {
-      // An opened saved plan exports its stored numbers, not a new evaluation of its request.
+      note?.(null);
+      const name = savedName ?? leg?.name ?? "plan";
+      // The course files are built in the page from the marks and waypoints on screen (SCRUM-1491).
+      if (format === "marks" || format === "waypoints" || format === "marks-waypoints") {
+        const hasMarks = course.length > 0;
+        const hasWaypoints = waypoints.length > 0;
+        const noSide = "No mark names a rounding side. The file continues as marks with no side.";
+        if (format === "marks") {
+          if (!hasMarks) {
+            report?.("There are no marks on the chart to download.");
+            return;
+          }
+          report?.(null);
+          saveTextFile(gpxFileName(name, "marks"), marksGpx(course), "application/gpx+xml");
+          if (!marksNameRoundingSide(course)) {
+            note?.(noSide);
+          }
+          return;
+        }
+        if (format === "waypoints") {
+          if (!hasWaypoints) {
+            report?.("This plan has no waypoints on the screen. Nothing was downloaded.");
+            return;
+          }
+          report?.(null);
+          saveTextFile(
+            gpxFileName(name, "waypoints"),
+            waypointsGpx(waypoints, name),
+            "application/gpx+xml",
+          );
+          return;
+        }
+        if (!hasMarks && !hasWaypoints) {
+          report?.("There are no marks or waypoints on the screen. Nothing was downloaded.");
+          return;
+        }
+        report?.(null);
+        saveTextFile(
+          gpxFileName(name, "marks-waypoints"),
+          marksAndWaypointsGpx(course, waypoints, name),
+          "application/gpx+xml",
+        );
+        if (hasMarks && !marksNameRoundingSide(course)) {
+          note?.(noSide);
+        }
+        return;
+      }
+      // Planned route is the server's plan GPX, under the new name pattern (SCRUM-1491).
+      if (format === "planned-route") {
+        if (plan === null || leg === null || plannedWith === null) {
+          report?.(
+            "A planned route is not on the screen. Please plan a route or select a saved route plan.",
+          );
+          return;
+        }
+        report?.(null);
+        if (openSavedId !== null) {
+          await saveSavedPlanExport(openSavedId, "gpx", gpxFileName(name, "planned-route"));
+          return;
+        }
+        await savePlanExport(leg, plannedWith, "gpx", gpxFileName(name, "planned-route"));
+        return;
+      }
+      // CSV keeps today's content and file name; an opened saved plan renders its stored numbers.
+      report?.(null);
       if (openSavedId !== null) {
         await saveSavedPlanExport(openSavedId, format);
         return;
@@ -302,6 +382,7 @@ export function usePlan({
     setPageInputsAtPlan(pageInputsNow(saved.inputs.request.course_id));
     setOpenSavedId(saved.id);
     setSavedSource(saved.inputs.conditions_source ?? null);
+    setSavedName(saved.name);
     setModelNote(saved.model_note ?? null);
     showPlanCourse(
       saved.inputs.marks.map((mark) => ({
@@ -448,6 +529,7 @@ export function usePlan({
         // A replan solves a new plan: it is not the saved plan that was on screen a moment ago.
         setOpenSavedId(null);
         setSavedSource(null);
+        setSavedName(null);
         setModelNote(null);
       } finally {
         setReplanning(false);

@@ -156,7 +156,7 @@ The page parses a GPX in the browser, so a course is imported by hand and not po
 ./dev data load vendovi-island-2026-short          # prints the full path to choose
 ```
 
-Then, on the run page, press **Import a GPX course**, choose the path the command printed, and answer
+Then, on the run page, press **Upload GPX**, then **Marks for course**, choose the path the command printed, and answer
 **Replace them with the file** when the chart already holds marks. A course read from the route says
 how many marks it read and how many took their rounding side from their note: 4 and 2 for Vendovi
 short, 7 and 5 for Point Roberts long.

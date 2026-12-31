@@ -30,7 +30,7 @@ chart behind the **Conditions** card (SCRUM-1457 framing, key 2).
 
 **Step wording fixes agreed (for `docs/manual-checks.md`, section SCRUM-1420):** say that waypoints
 are the circles with `WPnn` ids and marks are the `Mnn` symbols; make the tack/gybe wording
-conditional; read positions from the **Export CSV**, **Export GPX** or the **Plan waypoints** table
+conditional; read positions from the **CSV** or **Planned route** in the **Download** pulldown or the **Plan waypoints** table
 in the print; run the **Show inputs** check before closing the drawer; say "no mark uses `WP` or
 `W`". Screenshot attached to SCRUM-1434 (Plan Results after **Plan the route**,
 `san-juan-offshore`, 1440 × 900).

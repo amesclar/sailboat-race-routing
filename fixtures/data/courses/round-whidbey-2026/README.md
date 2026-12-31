@@ -125,7 +125,7 @@ The page parses a GPX in the browser, so a course is imported by hand and not po
 ./dev data load round-whidbey-2026-along-whidbey
 ```
 
-Then, on the run page, press **Import a GPX course**, choose the path the command printed, and answer
+Then, on the run page, press **Upload GPX**, then **Marks for course**, choose the path the command printed, and answer
 **Replace them with the file** when the chart already holds marks. A course read from the route says
 how many marks it read and how many took their rounding side from their note: 7 and 4, 5 and 3, or 3
 and 0.
