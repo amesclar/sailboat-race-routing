@@ -1,9 +1,9 @@
 // The Plan Results panel's width (SCRUM-1350, SCRUM-1456): it grows out of the old 30 rem drawer to
 // 39 rem or 50% of the window, whichever is smaller. The crew can drag its left edge and the
 // browser keeps that width beside the units and bearings; on a narrow window below 900 px the
-// panel fills the space between the top bar and the footer. The close rule is the owner's first
-// one: a panel dragged narrower than a third of the window closes, and a handle stays visible to
-// reopen it.
+// panel fills the space between the top bar and the footer. The close rule (SCRUM-1499): a panel
+// dragged narrower than the smaller of a third of the window and 280 px closes, and a handle stays
+// visible to reopen it.
 
 /** The default panel width at 1440 px and wider: 39 rem (SCRUM-1456). */
 export const PANEL_DEFAULT_MAX_REM = 39;
@@ -15,7 +15,7 @@ export const PANEL_NARROW_BREAKPOINT = 900;
 export const PANEL_MIN_WIDTH = 280;
 /** The least chart width the maximum leaves usable. */
 export const PANEL_CHART_MIN_WIDTH = 280;
-/** The owner's first close rule: narrower than 1/3 of the landing page width. */
+/** The close rule's fraction: narrower than 1/3 of the landing page width closes. */
 export const PANEL_CLOSE_FRACTION = 1 / 3;
 
 /** Whether the viewport is in the panel's full-width narrow layout. */
@@ -51,7 +51,14 @@ export function panelWidthFor(viewportWidth: number, storedWidth: number | null)
   return Math.round(clampPanelWidth(viewportWidth, stored ?? defaultPanelWidth(viewportWidth)));
 }
 
-/** The owner's close rule: on a desktop window, narrower than a third of the window closes it. */
+/**
+ * The close rule (SCRUM-1499): on a desktop window, narrower than the smaller of a third of the
+ * window and the 280 px minimum closes it. On every desktop window the line is 280 px, so a drag
+ * narrows in steps down to 280 px and closes below it.
+ */
 export function panelShouldClose(viewportWidth: number, width: number): boolean {
-  return !isNarrowPanel(viewportWidth) && width < viewportWidth * PANEL_CLOSE_FRACTION;
+  return (
+    !isNarrowPanel(viewportWidth) &&
+    width < Math.min(viewportWidth * PANEL_CLOSE_FRACTION, PANEL_MIN_WIDTH)
+  );
 }
