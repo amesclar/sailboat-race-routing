@@ -4824,8 +4824,8 @@ Not repeated here: clicking the track line, the mark and waypoint dialogs, conve
 **Initial app state:** open the run page on 5173 in a desktop window at 1440 × 900, press **Plan Results** in the top bar, and under **Saved plans** open `san-juan-1025-plan — a sail change at a mark`.
 
 1. **The default width leaves half the chart.** ✅ / ❌
-   **Action:** Read the drawer width at 1440 × 900, then resize the window to 1080 px wide with the drawer open.
-   **Expected:** the drawer is about 624 px at 1440 px and about 540 px at 1080 px: `min(39rem, 50% of the window)`. The chart and its marks stay visible in the space left of the drawer.
+   **Action:** Read the drawer width at 1440 × 900, then resize the window to 1080 px wide, then to 1024 px and 900 px wide with the drawer open. Close the drawer, reload at 1440 px with a remembered width of 600 px, then narrow the window to 1024 px.
+   **Expected:** the drawer is about 624 px at 1440 px and 1280 px, 520 px at 1080 px, 464 px at 1024 px and 340 px at 900 px: `max(280 px, min(39rem, 50% of the window, window - 560 px))`. The chart left of the drawer always keeps at least 560 px, and its marks stay visible. The 560 px chart minimum also caps a remembered width and the open drawer as the window narrows.
 2. **The grip is easy to grab.** ✅ / ❌
    **Action:** Move the pointer near the left edge of the drawer, up to about 8 px into the border, and drag left and right. Then focus the grip and press the arrow keys.
    **Expected:** the pointer shows the resize cursor over the wider grip area (at least 16 px wide on desktop, larger on touch) while the visible grip line stays slim. Drag resizes the drawer. Arrow keys resize it too and the focus ring is visible.

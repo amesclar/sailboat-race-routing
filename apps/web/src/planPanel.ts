@@ -15,6 +15,8 @@ export const PANEL_NARROW_BREAKPOINT = 900;
 export const PANEL_MIN_WIDTH = 280;
 /** The least chart width the maximum leaves usable. */
 export const PANEL_CHART_MIN_WIDTH = 280;
+/** The least chart width the opening and remembered width leave on a desktop window (SCRUM-1501). */
+export const PANEL_DEFAULT_CHART_MIN = 560;
 /** The close rule's fraction: narrower than 1/3 of the landing page width closes. */
 export const PANEL_CLOSE_FRACTION = 1 / 3;
 
@@ -23,9 +25,18 @@ export function isNarrowPanel(viewportWidth: number): boolean {
   return viewportWidth < PANEL_NARROW_BREAKPOINT;
 }
 
-/** The opening width on a desktop window: 39 rem or 50% of the window, whichever is smaller. */
+/**
+ * The opening width on a desktop window (SCRUM-1456, SCRUM-1501): 39 rem, 50% of the window, or
+ * the window less 560 px of chart, whichever is smaller. Never narrower than the 280 px minimum:
+ * on a very narrow desktop window the minimum wins.
+ */
 export function defaultPanelWidth(viewportWidth: number): number {
-  return Math.min(PANEL_DEFAULT_MAX_REM * 16, viewportWidth * PANEL_DEFAULT_FRACTION);
+  const wanted = Math.min(
+    PANEL_DEFAULT_MAX_REM * 16,
+    viewportWidth * PANEL_DEFAULT_FRACTION,
+    viewportWidth - PANEL_DEFAULT_CHART_MIN,
+  );
+  return Math.max(PANEL_MIN_WIDTH, wanted);
 }
 
 /** The widest the panel may be dragged while it leaves the chart usable. */
@@ -48,7 +59,11 @@ export function panelWidthFor(viewportWidth: number, storedWidth: number | null)
   }
   const stored =
     storedWidth !== null && Number.isFinite(storedWidth) && storedWidth > 0 ? storedWidth : null;
-  return Math.round(clampPanelWidth(viewportWidth, stored ?? defaultPanelWidth(viewportWidth)));
+  // The 560 px chart minimum also holds for a remembered width and when the window narrows
+  // (SCRUM-1501).
+  const kept = clampPanelWidth(viewportWidth, stored ?? defaultPanelWidth(viewportWidth));
+  const chartCap = Math.max(PANEL_MIN_WIDTH, viewportWidth - PANEL_DEFAULT_CHART_MIN);
+  return Math.round(Math.min(kept, chartCap));
 }
 
 /**
