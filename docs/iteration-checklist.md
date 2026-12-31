@@ -30,7 +30,7 @@ Chat names use the iteration version; for 0.2.8 read `0.2.8-dev`, `0.2.8-mt`, `0
 | --- | --- | --- | --- |
 | 1 | Round close | Close the master test ticket when all keys are done; set `round_closed: true` in `docs/freeze.json` | Owner closes; agent records |
 | 2 | End of iteration | Prepare retro notes, compare, agree next steps and owners | Owner + agent |
-| 3 | End of iteration | Goals and scope discussion beside the retro (SCRUM-1345) | Owner + agent |
+| 3 | End of iteration | Goals review near iteration end (about 30 minutes, before the cut): agree the next iteration goals from the assessment's next steps and scope, and link the candidates on the next `dev-iteration` ticket (SCRUM-1345) | Owner + agent |
 | 4 | End of iteration | Review open PRs; read Dependabot alerts and PRs; open tickets for findings | Agent; owner decides major items |
 | 5 | End of iteration | Each chat adds one wrap-up comment and merges its findings page; dev writes `docs/retro/YYYY-MM-DD.md` | Each chat; dev owns final retro |
 | 6 | Cut | Release PR into the testing branch: set `VERSION`, write notes with `Review:` line, clear `docs/freeze.json`; tag `v<version>-<sha>`; merge testing branch into `develop`; delete it (or keep about a day) | Agent |
@@ -44,13 +44,23 @@ Chat names use the iteration version; for 0.2.8 read `0.2.8-dev`, `0.2.8-mt`, `0
 ## The iteration
 
 - **One week, one focus.** The owner states the iteration goal and the one focus at the start.
+- **Goal shape** (owner decision, 2026-12-30, SCRUM-1345): each dev goal names one path that is
+  scored on the 1 to 5 scale, and one unscored MVP check: plan a Round the County race for the
+  Margaret crew with archived weather, and record pass, fail or gaps. Gaps become top candidates
+  for the next iteration.
+- **Assessment is a snapshot** (owner decision, 2026-12-30, SCRUM-1345): a mid-iteration
+  assessment records its figures at one stated time and does not update them.
+- **Screen review sign-off** (owner decision, 2026-12-30, SCRUM-1345): a mock-up or screen review
+  counts as reviewed when the owner signs off and the sign-off includes the implementation
+  tickets created. A Done ticket without that review does not count and goes back to In Review.
 - **Round size:** 20 keys, and at most 4 screens (owner decision, 2026-12-28, SCRUM-1413).
 - **No weekly copy is needed.** The retrospective records the counts and the carried keys. Jira
   filters give the ticket lists.
 
 ## Sunday, in order
 
-1. **Owner goal.** The owner states the next iteration's goal and focus.
+1. **Owner goal.** The owner states the next iteration's goal and focus, with one scored path and
+   one unscored MVP check per dev goal, from the goals review near iteration end.
 2. **Retrospective notes.** The owner and the agent each prepare notes. They compare the notes in
    chat and compile the net retrospective, including the agreed next steps and their owners. See
    [Retrospective](#retrospective) below for what the notes carry and when the check-in happens.
