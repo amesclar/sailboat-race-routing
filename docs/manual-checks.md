@@ -4787,14 +4787,14 @@ Not repeated here: clicking the track line, the mark and waypoint dialogs, conve
 **Initial app state:** open the run page on 5173 and open **Plan Setup**. Press **Save the race** in the **Race** card, choose `J/120 - Generic` in **Boat and polar**, and set the start in **Start** to 7 November 2026. Open DevTools on the **Network** tab. The chart holds no course yet; step 1 loads and imports it.
 
 1. **The status shows while the plan runs.**
-   **Action:** Import `san-juan-offshore.gpx` with **Upload GPX**, then **Marks for course** (answer **Replace them** if asked). In DevTools, throttle the network to **Slow 3G** (or block `POST /v1/legs/*/plans`), then press **Plan the route**.
+   **Action:** Import `san-juan-offshore.gpx` with **Upload GPX**, then **Marks for course** (answer **Replace them** if asked). In DevTools, throttle the network to **Slow 3G**, then press **Plan the route**.
    **Expected:** the bar shows `Planning the route…` beside the plan controls, announced as a status message; the **Plan the route** button is disabled; Plan Setup stays open while the request waits.
 2. **Success clears the status and opens the schedule.**
    **Action:** Return the network to normal and press **Plan the route**; if the request was blocked, remove the block in DevTools and press **Plan the route** again.
    **Expected:** `Planning the route…` disappears, Plan Setup closes and the schedule opens in the Plan Results drawer for the new plan; the **Plan the route** button is enabled again for the next run.
-3. **A refusal clears the status and names the error.**
-   **Action:** Block `POST /v1/legs/*/plans` in DevTools, press **Plan the route**, and wait for the request to fail.
-   **Expected:** `Planning the route…` disappears, the refusal or error message shows, Plan Setup stays open and **Plan the route** is enabled again.
+3. **A failed request clears the status and shows the error.**
+   **Action:** In DevTools, open the **Network request blocking** tab and add the pattern `*api/v1/legs/*/plans`. Press **Plan the route** and wait for the request to fail.
+   **Expected:** `Planning the route…` disappears, an error message shows, Plan Setup stays open and **Plan the route** is enabled again. A request that cannot reach the server shows the browser's network message, for example `Failed to fetch`; a refusal from the API shows the API's sentence.
 
 ## SCRUM-1455 — Plan Setup course rows and no course provenance
 
