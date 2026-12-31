@@ -9,6 +9,8 @@ import { type Bearings, bearingText, spokenBearing } from "./bearings";
 import { CurrentChevron, WindBarb } from "./bearingGlyphs";
 import {
   type ChartReading,
+  READOUT_BELOW_REPLAN_TOP_REM,
+  READOUT_TOP_REM,
   coordinateLabel,
   provenanceLine,
   stepLine,
@@ -68,6 +70,7 @@ export function ChartReadout({
   retrying = false,
   panelOpen = false,
   panelWidth = 0,
+  belowReplanBar = false,
 }: {
   /** The four values for the hour shown, or none while the fetch is out or refused. */
   reading: ChartReading | null;
@@ -94,6 +97,8 @@ export function ChartReadout({
   /** The open Plan Results panel's width, so the card stays on the visible map (SCRUM-1457). */
   panelOpen?: boolean;
   panelWidth?: number;
+  /** True while the Replan bar shows: the readout moves down beneath the bar's row (SCRUM-1500). */
+  belowReplanBar?: boolean;
 }) {
   const [noteOpen, setNoteOpen] = useState(false);
   const sources =
@@ -121,8 +126,11 @@ export function ChartReadout({
         ];
   return (
     <section
-      className="fixed top-[3.4rem] z-[2] flex w-[min(21rem,calc(100vw-1.8rem))] flex-col gap-2 rounded-xl border border-hairline bg-chart-list px-3 py-2 text-[0.86rem] print:hidden"
-      style={{ right: panelOpen ? `calc(${panelWidth}px + 0.9rem)` : "0.9rem" }}
+      className="fixed z-[2] flex w-[min(21rem,calc(100vw-1.8rem))] flex-col gap-2 rounded-xl border border-hairline bg-chart-list px-3 py-2 text-[0.86rem] print:hidden"
+      style={{
+        top: `${belowReplanBar ? READOUT_BELOW_REPLAN_TOP_REM : READOUT_TOP_REM}rem`,
+        right: panelOpen ? `calc(${panelWidth}px + 0.9rem)` : "0.9rem",
+      }}
       aria-label="Chart conditions"
       data-testid="chart-readout"
     >

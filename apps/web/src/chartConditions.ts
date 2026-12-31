@@ -19,6 +19,13 @@ export const CHART_STEPS = [
 /** The window a readout asks for: the shown hour and the five after it. */
 export const WINDOW_HOURS = 6;
 
+/** Default top position of the Conditions readout, below the top bar. */
+export const READOUT_TOP_REM = 3.4;
+/** Top position while the Replan bar shows: the readout sits in its own row below the bar (SCRUM-1500). */
+export const READOUT_BELOW_REPLAN_TOP_REM = 6.4;
+/** The Replan bar's top row below the top bar; the readout moves below it (SCRUM-1500). */
+export const REPLAN_BAR_TOP_REM = 3.6;
+
 const HOUR_MS = 3_600_000;
 
 /**

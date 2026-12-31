@@ -306,6 +306,26 @@ describe("ChartReadout", () => {
     expect(screen.getByTestId("readout-wind")).not.toHaveTextContent(/\d{3}°/);
   });
 
+  it("moves below the Replan bar while one is pending (SCRUM-1500)", () => {
+    if (READING === null) {
+      throw new Error("the recorded report must read");
+    }
+    const props = {
+      reading: READING,
+      at: AT,
+      start: AT,
+      step: "Now",
+      latitude: 48.53,
+      longitude: -122.95,
+      place: "Chart centre",
+      units: UNITS,
+    };
+    const { rerender } = render(<ChartReadout {...props} />);
+    expect(screen.getByTestId("chart-readout")).toHaveStyle({ top: "54.4px" });
+    rerender(<ChartReadout {...props} belowReplanBar />);
+    expect(screen.getByTestId("chart-readout")).toHaveStyle({ top: "102.4px" });
+  });
+
   it("keeps the barb as the reading and the words for a screen reader", () => {
     if (READING === null) {
       throw new Error("the recorded report must read");

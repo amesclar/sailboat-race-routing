@@ -7,6 +7,7 @@ import { type RefObject, useState } from "react";
 import type { ConditionsReport, Plan, PlannedLeg } from "./api";
 import type { Bearings } from "./bearings";
 import { ChartReadout } from "./ChartReadout";
+import { REPLAN_BAR_TOP_REM } from "./chartConditions";
 import type { CaptureChart } from "./printing";
 import { PlanTimeline } from "./PlanTimeline";
 import { ValidationPanel } from "./ValidationPanel";
@@ -103,6 +104,7 @@ export function RunChart({
   planHour?: string | null;
 }) {
   const marks = course.course;
+  const replanPending = plan !== null && planState.pendingWaypoints.length > 0;
   // A plan exists: the Route check names missing wind/current only when the plan's own hour lacks
   // them (SCRUM-1464); with no plan the map hour is the only hour there is.
   const planReadout = useChartReadout({
@@ -275,6 +277,7 @@ export function RunChart({
           onRetry={readout.retry}
           panelOpen={panelOpen}
           panelWidth={panelInset}
+          belowReplanBar={replanPending}
         />
       ) : null}
 
@@ -411,8 +414,11 @@ export function ReplanBar({
       : `${pending} waypoint edits are pending until you press Replan.`;
   return (
     <div
-      className="fixed top-[3.6rem] z-[2] flex -translate-x-1/2 items-center gap-3 rounded-xl border border-hairline bg-chart-list px-3 py-2 text-[0.78rem] text-ink shadow-lg print:hidden"
-      style={{ left: panelOpen ? `calc((100% - ${panelWidth}px) / 2)` : "50%" }}
+      className="fixed z-[2] flex -translate-x-1/2 items-center gap-3 rounded-xl border border-hairline bg-chart-list px-3 py-2 text-[0.78rem] text-ink shadow-lg print:hidden"
+      style={{
+        top: `${REPLAN_BAR_TOP_REM}rem`,
+        left: panelOpen ? `calc((100% - ${panelWidth}px) / 2)` : "50%",
+      }}
       role="group"
       aria-label="Replan"
       data-testid="replan-bar"
