@@ -2,10 +2,18 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from datetime import date
 from pathlib import Path
 
-from app.weather import CURRENT_STATIONS, HRRR, WAVE_MODEL, CachedSource, Station
+from app.weather import (
+    CURRENT_STATIONS,
+    HRRR,
+    WAVE_MODEL,
+    CachedSource,
+    Mode,
+    Station,
+)
 from app.weather_cache import TTL_SECONDS, WeatherCache, default_cache_path
 
 
@@ -33,6 +41,23 @@ class CountingSource:
     def waves(self, latitude: float, longitude: float, start: date, end: date) -> object:
         self.calls.append(("waves", latitude, longitude, start, end))
         return self.payload
+
+    def wind_batch(
+        self,
+        model: str,
+        points: Sequence[tuple[float, float]],
+        start: date,
+        end: date,
+        mode: Mode,
+    ) -> list[object | None]:
+        self.calls.append(("wind_batch", model, tuple(points), start, end, mode))
+        return [self.payload for _ in points]
+
+    def waves_batch(
+        self, points: Sequence[tuple[float, float]], start: date, end: date
+    ) -> list[object | None]:
+        self.calls.append(("waves_batch", tuple(points), start, end))
+        return [self.payload for _ in points]
 
 
 def test_the_cache_file_sits_beside_a_file_database_and_nowhere_for_memory() -> None:

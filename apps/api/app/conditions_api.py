@@ -10,14 +10,21 @@ from weather_core.providers.open_meteo import QuotaExceededError
 
 from app.schemas import (
     ConditionsOut,
+    CurrentGridOut,
+    CurrentGridPointOut,
     CurrentOut,
     CurrentSampleOut,
     ForecastModelOut,
     ProvenanceOut,
     TideOut,
     TideSampleOut,
+    WaveGridOut,
+    WaveGridPointOut,
     WaveSampleOut,
     WavesOut,
+    WeatherGridOut,
+    WindGridOut,
+    WindGridPointOut,
     WindOut,
     WindSampleOut,
 )
@@ -28,6 +35,7 @@ from app.weather import (
     ConditionsError,
     ConditionsService,
     Provenance,
+    WeatherGridService,
 )
 
 router = APIRouter()
@@ -155,4 +163,93 @@ def read_conditions(
             else None
         ),
         warnings=list(report.warnings),
+    )
+
+
+@router.get("/weather-grid", response_model=WeatherGridOut)
+def read_weather_grid(
+    request: Request,
+    west: Annotated[float, Query(ge=-180, le=180)],
+    south: Annotated[float, Query(ge=-90, le=90)],
+    east: Annotated[float, Query(ge=-180, le=180)],
+    north: Annotated[float, Query(ge=-90, le=90)],
+    hour: Annotated[datetime, Query(description="the whole hour, with a timezone")],
+    model: Annotated[
+        str | None, Query(description="a wind model id from /v1/forecast-models")
+    ] = None,
+    mode: Annotated[Literal["auto", "forecast", "archived"], Query()] = "auto",
+    box: Annotated[
+        Literal["chart", "course"],
+        Query(description="chart: the visible box as given; course: the course box plus 2 nm"),
+    ] = "chart",
+) -> WeatherGridOut:
+    """Wind, current and waves over a chart box at one hour (SCRUM-1488).
+
+    Wind sits on the 80 px lattice (at most 20 points per axis), waves on the coarser 160 px
+    lattice, and current is blended from the stations near the box on the wind lattice. A model
+    that cannot answer the hour, or a point with no reading, stays empty and is named in the
+    warnings: a zero is never stood in for missing weather.
+    """
+    service: WeatherGridService = request.app.state.grid
+    try:
+        grid = service.grid(west, south, east, north, hour, mode, model=model, box=box)
+    except QuotaExceededError as error:
+        reset = f"; it resets at {error.reset_at.isoformat()}" if error.reset_at else ""
+        raise HTTPException(
+            status.HTTP_503_SERVICE_UNAVAILABLE,
+            f"Open-Meteo request limit reached{reset}",
+        ) from error
+    except ConditionsError as error:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(error)) from error
+    now = service.conditions.clock()
+    wind = grid.wind_provenance
+    current = grid.current_provenance
+    waves = grid.wave_provenance
+    return WeatherGridOut(
+        hour=grid.hour,
+        model=grid.model,
+        mode=grid.mode,
+        cols=grid.cols,
+        rows=grid.rows,
+        wind=WindGridOut(
+            provenance=_provenance_out(wind, now) if wind is not None else None,
+            points=[
+                WindGridPointOut(
+                    latitude=spot.latitude,
+                    longitude=spot.longitude,
+                    from_deg=spot.sample.from_deg if spot.sample is not None else None,
+                    knots=spot.sample.knots if spot.sample is not None else None,
+                )
+                for spot in grid.wind
+            ],
+        ),
+        current=CurrentGridOut(
+            provenance=_provenance_out(current, now) if current is not None else None,
+            stations=list(grid.current_stations),
+            points=[
+                CurrentGridPointOut(
+                    latitude=spot.latitude,
+                    longitude=spot.longitude,
+                    set_deg=spot.sample.set_deg if spot.sample is not None else None,
+                    drift_knots=spot.sample.drift_knots if spot.sample is not None else None,
+                )
+                for spot in grid.current
+            ],
+        ),
+        waves=WaveGridOut(
+            provenance=_provenance_out(waves, now) if waves is not None else None,
+            cols=grid.wave_cols,
+            rows=grid.wave_rows,
+            points=[
+                WaveGridPointOut(
+                    latitude=spot.latitude,
+                    longitude=spot.longitude,
+                    height_m=spot.sample.height_m if spot.sample is not None else None,
+                    period_s=spot.sample.period_s if spot.sample is not None else None,
+                    direction_deg=(spot.sample.direction_deg if spot.sample is not None else None),
+                )
+                for spot in grid.waves
+            ],
+        ),
+        warnings=list(grid.warnings),
     )

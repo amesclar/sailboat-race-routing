@@ -7,6 +7,7 @@ the fixtures are the responses the live services gave on 2026-12-05, committed w
 from __future__ import annotations
 
 import json
+from collections.abc import Sequence
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
@@ -108,6 +109,27 @@ class FakeSource:
 
     def waves(self, latitude: float, longitude: float, start: date, end: date) -> object:
         return self.waves_payload
+
+    def wind_batch(
+        self,
+        model: str,
+        points: Sequence[tuple[float, float]],
+        start: date,
+        end: date,
+        mode: weather.Mode,
+    ) -> list[object | None]:
+        return [
+            self.wind(model, latitude, longitude, start, end, mode)
+            for latitude, longitude in points
+        ]
+
+    def waves_batch(
+        self,
+        points: Sequence[tuple[float, float]],
+        start: date,
+        end: date,
+    ) -> list[object | None]:
+        return [self.waves(latitude, longitude, start, end) for latitude, longitude in points]
 
 
 def test_the_recorded_weekend_parses_into_hourly_wind() -> None:

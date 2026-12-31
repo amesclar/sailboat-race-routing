@@ -97,7 +97,7 @@ class ConditionsService:
         point being reported. `draft_m` picks the depth bin each station is read at.
         """
         now = self.clock()
-        chosen, straddles, warnings = self._window(latitude, longitude, start, end, mode, now)
+        chosen, straddles, warnings = self.window(latitude, longitude, start, end, mode, now)
         pick = wind_model(model)
         wind = (
             self._wind_split(latitude, longitude, start, end, now, warnings, pick)
@@ -146,13 +146,13 @@ class ConditionsService:
         the report's is, so a probe and the reading at the gun cannot disagree about an hour.
         """
         now = self.clock()
-        chosen, straddles, warnings = self._window(latitude, longitude, start, end, mode, now)
+        chosen, straddles, warnings = self.window(latitude, longitude, start, end, mode, now)
         pick = wind_model(model)
         if straddles:
             return self._wind_split(latitude, longitude, start, end, now, warnings, pick)
         return self._wind(latitude, longitude, start, end, chosen, now, warnings, pick)
 
-    def _window(
+    def window(
         self,
         latitude: float,
         longitude: float,
@@ -307,6 +307,7 @@ class ConditionsService:
         end: datetime,
         *,
         draft_m: float | None = None,
+        max_stations: int = MAX_STATIONS,
         warnings: list[str] | None = None,
     ) -> PlaceCurrent:
         """The stations a course can reach, each read at the bin nearest the boat's draft.
@@ -329,7 +330,7 @@ class ConditionsService:
             _note_once(notes, current_unavailable_sentence())
             return PlaceCurrent(places=(), radius_nm=STATION_RADIUS_NM)
         places: list[tuple[Station, tuple[CurrentSample, ...]]] = []
-        for station_id, _ in sorted(reach.items(), key=lambda pair: pair[1])[:MAX_STATIONS]:
+        for station_id, _ in sorted(reach.items(), key=lambda pair: pair[1])[:max_stations]:
             station = table.station(station_id)
             asked = Station(
                 station.id,
@@ -382,25 +383,26 @@ class ConditionsService:
                 f"current comes from one station ({near[0][1].name}) because no second "
                 f"prediction station is within {STATION_RADIUS_NM:g} nm"
             )
-        detail = (
-            "harmonic current predictions from NOAA CO-OPS, not measurements; each station's set "
-            "is its published mean flood or ebb direction, and the stations within "
-            f"{STATION_RADIUS_NM:g} nm of a point are blended as vectors"
-        )
-        names = (
-            ", ".join(station.name for station, _ in places.places) or "no current station in range"
-        )
         return Current(
-            provenance=Provenance(
-                source=names,
-                mode="prediction",
-                detail=detail,
-                resolution_km=None,
-                retrieved_at=now,
-            ),
+            provenance=self.current_provenance(places, now),
             samples=tuple(blended),
             stations=tuple(station.name for station, _ in places.places),
             places=places,
+        )
+
+    def current_provenance(self, places: PlaceCurrent, now: datetime) -> Provenance:
+        """Where a current blend came from: the station names and the blending policy."""
+        return Provenance(
+            source=", ".join(station.name for station, _ in places.places)
+            or "no current station in range",
+            mode="prediction",
+            detail=(
+                "harmonic current predictions from NOAA CO-OPS, not measurements; each "
+                "station's set is its published mean flood or ebb direction, and the stations "
+                f"within {STATION_RADIUS_NM:g} nm of a point are blended as vectors"
+            ),
+            resolution_km=None,
+            retrieved_at=now,
         )
 
     def _waves(

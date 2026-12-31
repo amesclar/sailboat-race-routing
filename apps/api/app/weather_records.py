@@ -36,6 +36,10 @@ TIDE_RADIUS_NM = 25.0
 # How far a recorded request may sit from the point the recording was made at.
 RECORDED_RADIUS_DEG = 0.5
 
+# One upstream grid request carries at most this many locations, one request at a time: the
+# value wind-map settled on after a URL with hundreds of coordinates was refused (SCRUM-1189).
+GRID_REQUEST_MAX_POINTS = 150
+
 OPEN_METEO_FORECAST = "https://api.open-meteo.com/v1/forecast"
 OPEN_METEO_ARCHIVE = "https://historical-forecast-api.open-meteo.com/v1/forecast"
 OPEN_METEO_MARINE = "https://marine-api.open-meteo.com/v1/marine"

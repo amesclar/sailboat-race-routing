@@ -167,3 +167,69 @@ class ConditionsOut(BaseModel):
     tide: TideOut | None
     waves: WavesOut | None
     warnings: list[str]
+
+
+class WindGridPointOut(BaseModel):
+    """One wind point on the grid: where it is, and the hour's wind there when there is one."""
+
+    latitude: float
+    longitude: float
+    from_deg: float | None
+    knots: float | None
+
+
+class CurrentGridPointOut(BaseModel):
+    """One current point on the grid, blended from the stations near the box."""
+
+    latitude: float
+    longitude: float
+    set_deg: float | None
+    drift_knots: float | None
+
+
+class WaveGridPointOut(BaseModel):
+    """One wave point on the coarse grid, shown for reference only."""
+
+    latitude: float
+    longitude: float
+    height_m: float | None
+    period_s: float | None
+    direction_deg: float | None
+
+
+class WindGridOut(BaseModel):
+    """The wind layer of the grid and its provenance; None when no model answered."""
+
+    provenance: ProvenanceOut | None
+    points: list[WindGridPointOut]
+
+
+class CurrentGridOut(BaseModel):
+    """The current layer of the grid, the stations blended and their provenance."""
+
+    provenance: ProvenanceOut | None
+    stations: list[str]
+    points: list[CurrentGridPointOut]
+
+
+class WaveGridOut(BaseModel):
+    """The wave layer of the grid, on its own coarser lattice."""
+
+    provenance: ProvenanceOut | None
+    cols: int
+    rows: int
+    points: list[WaveGridPointOut]
+
+
+class WeatherGridOut(BaseModel):
+    """The weather grid over one chart box and hour: wind, current and waves together."""
+
+    hour: datetime
+    model: str
+    mode: str
+    cols: int
+    rows: int
+    wind: WindGridOut
+    current: CurrentGridOut
+    waves: WaveGridOut
+    warnings: list[str]

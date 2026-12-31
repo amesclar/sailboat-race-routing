@@ -112,6 +112,41 @@ agree hour for hour — so the offline tests prove the path (which model answere
 says, what a refusal names) rather than a difference in the numbers. Where the models disagree, the
 numbers move with the choice, which is the point of making it.
 
+## The weather grid (SCRUM-1488)
+
+`GET /v1/weather-grid` answers the Map screen with wind, current and waves over one chart box at
+one whole hour. It follows the shape the SCRUM-1188 and SCRUM-1189 spikes set:
+
+- **Query:** `west`, `south`, `east`, `north` (a chart box), `hour` (a whole hour with a timezone),
+  `model` (a wind model id from `/v1/forecast-models`; left out, HRRR then GFS with a fallback
+  warning), `mode` (`auto`, `forecast`, `archived`) and `box` (`chart` as given, or `course` for the
+  course box widened by the 2 nm margin). The window rules are the conditions route's own.
+- **Wind:** 80 px spacing on the 1440 × 820 chart, capped at 20 points per axis. **Waves:** the
+  coarser 160 px spacing, because the wave field's cell is 13.5 nm. **Current:** on the wind lattice,
+  blended from every CO-OPS station within 20 nm of the grid box, up to eight, and costing no
+  Open-Meteo calls.
+- **Lattice:** points sit on a lattice anchored at 0 and lie inside the box, row-major (north to
+  south by row, west to east by column). A pan at the same zoom asks the same coordinates again, so
+  the 30-minute payload cache answers the shared strip without a new call.
+- **Upstream:** one multi-coordinate request per chunk of at most 150 locations, one at a time.
+  Open-Meteo charges one weighted call per location, so the `/health` quota counter
+  (`upstream_spend_today`) counts the number of points the grid carried; a second call inside 30
+  minutes costs nothing. A chunk the upstream refuses is halved until its covered points are found
+  or the split budget is spent (depth 4).
+- **Cache:** the existing `weather_payload_cache` table, one row per lattice point, model and UTC
+  day, kinds `wind-grid` and `wave-grid`, 30-minute TTL. A point with no reading is not cached.
+- **Missing data:** a model that cannot answer the hour, or a point with no reading, stays empty in
+  the layer (`null` values, `provenance: null` when no point answered) and is named in `warnings`.
+  A zero is never stood in for missing weather, and the current layer still answers when wind or
+  waves do not.
+- **Offline:** a recording holds one place, so a grid over it would repeat that place in every
+  cell. The offline source refuses both batch layers and the warnings say so; the current layer
+  still blends from the recorded stations.
+
+Tests: `apps/api/tests/test_weather_grid.py` covers the lattice and course margin, the route shape,
+fallback and refusal of a model, a point with no reading, chunking, the cache hit, the quota count,
+the 503 for a spent quota, and the offline refusal.
+
 ## The window rules
 
 - One request covers **at most 7 days**.
@@ -211,6 +246,9 @@ covers — the reference weekend of 7–8 November 2026 at 48.53, −122.95 — 
 else is refused with the window it does cover named. This is what the tests and the Docker stack
 use: the same parser reads the recorded payload and the live one, so a change that breaks the
 fixture breaks the live path too.
+
+The weather grid is refused offline for the same reason (SCRUM-1488): a recording holds one place,
+so the grid route names that in its warnings and leaves wind and waves empty.
 
 `docker compose` runs the whole stack offline, so it mounts the same directory into the API and
 sets `CONDITIONS_RECORDINGS` to it. With the variable unset — a host run, or a deployment — the API
