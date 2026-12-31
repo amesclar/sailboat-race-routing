@@ -38,8 +38,8 @@ Built from `develop` as `0.2.7-<sha>`. Not yet released.
   rising bars. **Weather overlay**, **Depth (CHS bathymetry shading)**, **Seamarks (OpenSeaMap)** and
   **Weather glyphs** moved from the bar and the old top-left chart box into **Settings → Map
   layers**, with Depth and Seamarks on by default and a two-sentence soundings note. The footer
-  shows the shown model's facts (`Data as of … · Refresh info: every … h (next …)`) left of the
-  version. The chart fits the marks and the plan's track with room for the top bar, footer, open
+  shows the weather facts (`Wind model: … · Last update: … or Not available · Retrieved: …`) left
+  of the version (wording revised 31 Dec 2026, SCRUM-1496). The chart fits the marks and the plan's track with room for the top bar, footer, open
   Plan Results panel and the floating cards; readout, credit, zoom column and Replan bar stay on
   the visible map and the cards reflow at narrow widths.
 

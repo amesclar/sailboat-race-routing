@@ -3,6 +3,7 @@
 
 import { CHART_STEPS } from "./chartConditions";
 import { clock, planStartLine } from "./format";
+import type { ModelFacts } from "./modelFacts";
 
 export type Copied = "idle" | "done" | "failed";
 
@@ -22,8 +23,9 @@ export function FooterBar({
   build: string;
   copied: Copied;
   onCopy: () => void;
-  /** The shown model's data time and refresh cadence (SCRUM-1457), left of the version. */
-  modelFacts?: { dataAsOf: string; refresh: string } | null;
+  /** The weather facts (SCRUM-1496): wind model, last update and retrieved time, left of the
+   * version. */
+  modelFacts?: ModelFacts | null;
   /** An opened saved plan's start hour; while set, the forecast steps give way to one plain line
    * (SCRUM-1498). */
   savedPlanStart?: string | null;
@@ -64,14 +66,14 @@ export function FooterBar({
           </p>
         </>
       )}
-      {/* The model facts (SCRUM-1457): the shown model's data time and refresh cadence, left of
-          the version. They clip from the right at narrow widths, so the version keeps the edge. */}
+      {/* The weather facts (SCRUM-1496): wind model, last update and retrieved time, left of the
+          version. They clip from the right at narrow widths, so the version keeps the edge. */}
       {modelFacts === null ? null : (
         <span
           className="ml-auto min-w-0 overflow-hidden text-[0.75rem] whitespace-nowrap text-muted"
           data-testid="model-facts"
         >
-          {modelFacts.dataAsOf} · {modelFacts.refresh}
+          {modelFacts.line}
         </span>
       )}
       {/* The version the crew copies into a report (SCRUM-680). It sits in the footer with the

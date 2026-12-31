@@ -414,7 +414,7 @@
             <tr>
               <td><b>UC-3</b></td>
               <td><b>Read the conditions at an hour.</b> Presses a forecast step in the footer.</td>
-              <td>The readout at the top right gives wind, current, waves and tide for that hour. The footer names the hour shown, then the model facts: <b>Data as of</b> and <b>Refresh info</b>.</td>
+              <td>The readout at the top right gives wind, current, waves and tide for that hour. The footer names the hour shown, then the weather facts: <b>Wind model</b>, <b>Last update</b> and <b>Retrieved</b>.</td>
               <td>Part 2, part 8, part 9</td>
             </tr>
             <tr>
@@ -575,11 +575,11 @@
           <footer class="footbar">
             <span class="tbtn pressed">Now</span><span class="tbtn">+2h</span><span class="tbtn">+4h</span><span class="tbtn">+6h</span><span class="tbtn">+8h</span><span class="tbtn">+10h</span>
             <span class="shown">Showing now &mdash; 16:00 local, at the chart's centre.</span>
-            <span class="modelfacts">Data as of 05:00 PST<span class="sep">&middot;</span>Refresh info: every 6 h (next 12:00 PST)<span class="bubble">8</span></span>
+            <span class="modelfacts">Wind model: NOAA HRRR (3 km) via Open-Meteo<span class="sep">&middot;</span>Last update: Not available<span class="sep">&middot;</span>Retrieved: Sat 5 Dec 2026 13:30 PST<span class="bubble">8</span></span>
             <span class="build">v0.2.7-abc1234</span>
           </footer>
         </div>
-        <p class="screen-caption">1440 &times; 900 browser window, drawn at 0.8 scale. The compass is drawn turned on so the control is visible. The footer model facts are shown with the example words from the owner; the hours follow the shown model.</p>
+        <p class="screen-caption">1440 &times; 900 browser window, drawn at 0.8 scale. The compass is drawn turned on so the control is visible. The footer weather facts are shown with the example words from the owner; the hours follow the shown model.</p>
       </section>
 
       <!-- 3. Top bar changes -->
@@ -651,7 +651,7 @@
           <h1>The bottom bar, the model facts and the chart credit<span class="bubble">8</span><span class="bubble">9</span></h1>
           <p class="summary">
             Agreed 28 December 2026. The model facts sit in the footer bar, left of the version:
-            <b>Data as of 05:00 PST &middot; Refresh info: every 6 h (next 12:00 PST)</b>. The chart
+            <b>Wind model: NOAA HRRR (3 km) via Open-Meteo &middot; Last update: Not available &middot; Retrieved: Sat 5 Dec 2026 13:30 PST</b>. The chart
             credit stays right-aligned, directly above the footer bar.             The forecast steps, the shown
             hour and the version stay as built; while a saved plan is open those two give way to one
             plain line, <b>Plan start 07:00 PST &middot; Sat 7 Nov 2026</b> (SCRUM-1498).
@@ -665,19 +665,19 @@
               <div class="footbar">
                 <span class="tbtn pressed">Now</span><span class="tbtn">+2h</span><span class="tbtn">+4h</span><span class="tbtn">+6h</span><span class="tbtn">+8h</span><span class="tbtn">+10h</span>
                 <span class="shown">Showing now &mdash; 16:00 local, at the chart's centre.</span>
-                <span class="modelfacts">Data as of 05:00 PST<span class="sep">&middot;</span>Refresh info: every 6 h (next 12:00 PST)</span>
+                <span class="modelfacts">Wind model: NOAA HRRR (3 km) via Open-Meteo<span class="sep">&middot;</span>Last update: Not available<span class="sep">&middot;</span>Retrieved: Sat 5 Dec 2026 13:30 PST</span>
                 <span class="build">v0.2.7-abc1234</span>
               </div>
             </div>
-            <p class="note small">The credit stays right-aligned directly above the footer (owner correction, 28 Dec 2026; I had it left before). The forecast steps move the readout hour and the <b>Data as of</b> hour together.</p>
+            <p class="note small">The credit stays right-aligned directly above the footer (owner correction, 28 Dec 2026; I had it left before). The forecast steps move the readout hour; the weather facts keep the report's own last update and retrieved times.</p>
           </div>
           <div class="crop">
             <div class="crop-title">Model facts in the footer bar <span class="pill ok">agreed</span></div>
             <div class="footbar">
-              <span class="modelfacts" style="margin-left:auto">Data as of 05:00 PST<span class="sep">&middot;</span>Refresh info: every 6 h (next 12:00 PST)</span>
+              <span class="modelfacts" style="margin-left:auto">Wind model: NOAA HRRR (3 km) via Open-Meteo<span class="sep">&middot;</span>Last update: Not available<span class="sep">&middot;</span>Retrieved: Sat 5 Dec 2026 13:30 PST</span>
               <span class="build">v0.2.7-abc1234</span>
             </div>
-            <p class="note small"><b>Data as of</b> is the shown weather model's last run. <b>Refresh info</b> gives the model's run cadence and the next run, and follows the chosen model (HRRR runs hourly, GFS every 6 h); the example words are the owner's and the hours follow the model. The page does not refresh itself: a crew that wants newer data refreshes the app. For a recorded or archived model, <b>Data as of</b> shows the recording's date.</p>
+            <p class="note small"><b>Wind model</b> is the wind source in the conditions report. <b>Last update</b> is the model's own run time, or <b>Not available</b> when the record carries none; <b>Retrieved</b> is when the copy was fetched. An opened saved plan reads its saved weather record only; a saved plan with no source record shows <b>Weather source not recorded</b>. The page does not refresh itself and shows no next update: the provider publishes no next update time (SCRUM-1494).</p>
           </div>
         </div>
       </section>
@@ -911,7 +911,7 @@
               <div class="footbar" style="flex-wrap:wrap;white-space:normal;row-gap:0.25rem">
                 <span class="tbtn pressed">Now</span><span class="tbtn">+2h</span><span class="tbtn">+4h</span><span class="tbtn">+6h</span><span class="tbtn">+8h</span><span class="tbtn">+10h</span>
                 <span class="shown" style="width:100%">Showing now &mdash; 16:00 local, at the chart's centre.</span>
-                <span class="mfclip">Data as of 05:00 PST &middot; Refresh info: every 6 h (next 12:00 PST)</span>
+                <span class="mfclip">Wind model: NOAA HRRR (3 km) via Open-Meteo &middot; Last update: Not available &middot; Retrieved: Sat 5 Dec 2026 13:30 PST</span>
                 <span class="build" style="margin-left:auto">v0.2.7-abc1234</span>
               </div>
             </div>
@@ -1032,7 +1032,7 @@
           <thead><tr><th>Part</th><th>What it is</th><th>Tag</th></tr></thead>
           <tbody>
             <tr><td><b>3</b></td><td>Title reads <b>Route Planner</b> beside the new app glyph (also the browser tab icon); search reads <b>Find a place</b> with <b>Locate me</b> beside it; the centre holds the map picker (folded-paper icon, map name) on the left and the weather model picker (layers icon, catalogue model name) on the right, names only; <b>Plan Setup</b> is the word plus clipboard icon; <b>Plan Results</b> is the sailboat with three rising bars, icon only; Feedback and Settings keep their icons; Overlay, Depth and Seamarks move to Settings with Depth and Seamarks on by default.</td><td><span class="pill ok">agreed</span> 28 Dec 2026</td></tr>
-            <tr><td><b>4</b></td><td>Footer bar: steps, shown hour, then the model facts <b>Data as of 05:00 PST &middot; Refresh info: every 6 h (next 12:00 PST)</b> left of the version. Refresh info is the model's run cadence and next run; the page does not refresh itself. A recorded model shows the recording's date. The chart credit is right-aligned directly above the footer.</td><td><span class="pill ok">agreed</span> 28 Dec 2026</td></tr>
+            <tr><td><b>4</b></td><td>Footer bar: steps, shown hour, then the weather facts <b>Wind model: NOAA HRRR (3 km) via Open-Meteo &middot; Last update: Not available &middot; Retrieved: Sat 5 Dec 2026 13:30 PST</b> left of the version. Last update is the model's own run time or Not available; Retrieved is when the copy was fetched. A saved plan reads its saved weather record only; no source record shows Weather source not recorded. The page does not refresh itself and shows no next update (SCRUM-1494). The chart credit is right-aligned directly above the footer.</td><td><span class="pill ok">agreed</span> 28 Dec 2026; wording revised 31 Dec 2026 (SCRUM-1496)</td></tr>
             <tr><td><b>5</b></td><td>Settings carries the Map layers group (Weather overlay, Depth, Seamarks and Weather glyphs); full Settings screen is SCRUM-1380.</td><td><span class="pill ok">agreed</span> to move; Weather glyphs added 28 Dec 2026</td></tr>
             <tr><td><b>6</b></td><td>NOAA chart soundings versus the Depth overlay: the two-sentence note under the Settings checkboxes and the word <b>shading</b> in the Depth label. Wording re-checked in SCRUM-1380.</td><td><span class="pill ok">agreed</span> 28 Dec 2026</td></tr>
             <tr><td><b>7</b></td><td>Move in progress: the strip that names the mark and Escape stays for a mark's <b>Move</b>. No alert strip for a track-line click; that follows SCRUM-1417 (part 16).</td><td><span class="pill ok">agreed</span> 28 Dec 2026</td></tr>

@@ -34,7 +34,7 @@ import {
   DEFAULT_OVERLAYS,
   chartPrintable,
 } from "./chartSources";
-import { type ModelFacts, modelFactsOf } from "./modelFacts";
+import { type ModelFacts, liveModelFacts, savedModelFacts } from "./modelFacts";
 import { type PlanInputs, freshPlanInputs } from "./planInputs";
 import { PlanBar } from "./PlanBar";
 import { PlanningBody } from "./PlanningBody";
@@ -571,9 +571,14 @@ export function RunPage({
   const glyphSource = conditions.report
     ? `${conditions.report.wind.source}; current from ${conditions.report.current.stations.join(", ")}`
     : "the conditions entered in the form";
+  // An opened saved plan reads its frozen weather source only; otherwise the footer reads the
+  // live conditions report, or shows no facts when no report has been fetched (SCRUM-1496).
   const modelFacts = useMemo(
-    () => modelFactsOf(conditions.report, conditions.models, conditions.windModel),
-    [conditions.report, conditions.models, conditions.windModel],
+    () =>
+      openSavedId !== null
+        ? savedModelFacts(planState.savedSource)
+        : liveModelFacts(conditions.report),
+    [openSavedId, planState.savedSource, conditions.report],
   );
   useEffect(() => {
     onModelFacts(modelFacts);

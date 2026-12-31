@@ -54,6 +54,20 @@ export function planStartLine(iso: string): string {
   return `Plan start ${clock(iso)}${zone ? ` ${zone}` : ""} · ${weekdayDate(iso)} ${at.getFullYear()}`;
 }
 
+/**
+ * A date and time in the reader's zone: `Sat 5 Dec 2026 13:00 UTC` (SCRUM-1496). An unreadable
+ * timestamp comes back as its raw text so the footer never invents a time.
+ */
+export function dateTimeText(iso: string): string {
+  const at = new Date(iso);
+  if (Number.isNaN(at.getTime())) {
+    return iso;
+  }
+  const parts = new Intl.DateTimeFormat("en-US", { timeZoneName: "short" }).formatToParts(at);
+  const zone = parts.find((part) => part.type === "timeZoneName")?.value ?? "";
+  return `${weekdayDate(iso)} ${at.getFullYear()} ${clock(iso)}${zone ? ` ${zone}` : ""}`;
+}
+
 /** Duration as a person reads it: `1 h 59 min`, or `42 min` under the hour. */
 export function elapsed(seconds: number): string {
   const total = Math.round(seconds / 60);
