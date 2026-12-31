@@ -3956,7 +3956,7 @@ Covered by `apps/web/src/Schedule.test.tsx`.
 
 **System setup:** `san-juan-1025-plan — a sail change at a mark`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up --recorded` in place of `./dev reset` when the checkout is already current). `./dev version` checks live weather and needs the network. The version check passes (`./dev version` agrees with the page footer and the checkout); a mismatch between the checkout and the page is a stop test and goes to triage. Then run `./dev data load san-juan-1025-plan`; the load posts the course and the saved plan to the running stack.
 
-**Initial app state:** open the run page on 5173 and press **Plan Results** in the top bar. Press **Saved plans** and open `san-juan-1025-plan — a sail change at a mark` so **Print the plan (map and tables)** is in the drawer.
+**Initial app state:** open the run page on 5173 and press **Plan Results** in the top bar; under **Saved plans** open `san-juan-1025-plan — a sail change at a mark` so **Print the plan (map and tables)** is in the drawer.
 
 1. **Every mark in view.**
    **Action:** Zoom out until all four marks are on the chart, then look beside the print buttons in the schedule drawer.
@@ -4754,7 +4754,7 @@ Covered by `apps/web/src/App.test.tsx` for the names, titles, icon hidden from t
 
 **System setup:** `san-juan-1025-plan — a sail change at a mark`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up --recorded` in place of `./dev reset` when the checkout is already current). `./dev version` checks live weather and needs the network. The version check passes (`./dev version` agrees with the page footer and the checkout); a mismatch between the checkout and the page is a stop test and goes to triage. Then run `./dev data load san-juan-1025-plan`; the load posts the course and the saved plan to the running stack.
 
-**Initial app state:** open the run page on 5173 at 1440 × 900, press **Saved plans**, and open `san-juan-1025-plan — a sail change at a mark`.
+**Initial app state:** open the run page on 5173 at 1440 × 900, press **Plan Results**, and under **Saved plans** open `san-juan-1025-plan — a sail change at a mark`.
 
 1. **Top bar.** ✅ / ❌
    **Action:** Read the top bar. Then narrow the window to 768 px and read the bar again.
@@ -4766,7 +4766,7 @@ Covered by `apps/web/src/App.test.tsx` for the names, titles, icon hidden from t
    **Action:** Look at the footer left of the version. Then open **Plan Setup**, open **Start**, choose a model in **Forecast model**, and close **Plan Setup**. The top bar model picker is disabled in this build; its title reads `The weather model is chosen on the start card; this picker does not change it yet`.
    **Expected:** with a fetched conditions report the footer shows `Data as of HH:MM TZ · Refresh info: every N h (next HH:MM TZ)` left of the version, following the model chosen in **Forecast model** (`Automatic — HRRR, then GFS` at first). When the conditions request fails, the footer shows no facts. A recorded or archived model shows the recording date; a report without a model run time shows no facts; the page does not auto-refresh. A saved plan keeps its own model and numbers: changing **Forecast model** does not replan it.
 4. **Chart framing.** ✅ / ❌
-   **Action:** Open the saved plan, then open **Plan Results**. Pan the chart by hand and wait.
+   **Action:** Open **Plan Results** (if it is closed), then under **Saved plans** open `san-juan-1025-plan — a sail change at a mark`. Keep Plan Results open, pan the chart by hand and wait.
    **Expected:** every mark and the plan track fit inside the chart left of the open panel and stay clear of the top bar, footer, Route check card, Conditions readout, map controls and timeline. The view you moved by hand stays where it was moved until the next explicit fit.
 5. **Cards at narrow widths.** ✅ / ❌
    **Action:** Check the chart with the drawer closed and open at 1440 × 900, 1024 px and 768 px wide; make one waypoint edit so the Replan bar shows.
@@ -4811,7 +4811,7 @@ Covered by `apps/web/src/App.test.tsx` for the names, titles, icon hidden from t
    **Action:** Press **Plan the route** for the course without any confirmation step. Then press **Duplicate** on the course row.
    **Expected:** the plan runs without an official or verified confirmation gate; the duplicate question names marks, version and stored date, with no Official or Verified wording.
 4. **An old saved plan opens clean.** ✅ / ❌
-   **Action:** Run `./dev data load san-juan-1025-plan` in the terminal, open **Saved plans**, and open `san-juan-1025-plan — a sail change at a mark`.
+   **Action:** Run `./dev data load san-juan-1025-plan` in the terminal, open **Plan Results**, and under **Saved plans** open `san-juan-1025-plan — a sail change at a mark`.
    **Expected:** the plan opens with its schedule and no confirmation warning or `(official)` or `(verified)` text on screen, in the print view, in exports or in the PDF.
 
 ## SCRUM-1456 — Plan Results opens narrower with an easier resize grip
@@ -4820,7 +4820,7 @@ Covered by `apps/web/src/App.test.tsx` for the names, titles, icon hidden from t
 
 **System setup:** `san-juan-1025-plan — a sail change at a mark`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up` in place of `./dev reset` when the checkout is already current). `./dev version` checks live weather and needs the network. The version check passes (`./dev version` agrees with the page footer and the checkout); a mismatch between the checkout and the page is a stop test and goes to triage. Then run `./dev data load san-juan-1025-plan`; the load posts the course and the saved plan to the running stack.
 
-**Initial app state:** open the run page on 5173 in a desktop window at 1440 × 900, press **Plan Results** in the top bar, press **Saved plans**, and open `san-juan-1025-plan — a sail change at a mark`.
+**Initial app state:** open the run page on 5173 in a desktop window at 1440 × 900, press **Plan Results** in the top bar, and under **Saved plans** open `san-juan-1025-plan — a sail change at a mark`.
 
 1. **The default width leaves half the chart.** ✅ / ❌
    **Action:** Read the drawer width at 1440 × 900, then resize the window to 1080 px wide with the drawer open.
