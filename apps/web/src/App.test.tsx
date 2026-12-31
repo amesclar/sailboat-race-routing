@@ -340,7 +340,7 @@ describe("App", () => {
     expect(lines[6]).toBe("Boat: none");
     expect(lines[7]).toBe("Plan inputs: none");
     expect(lines[8]).toMatch(
-      /^Chart: base paper_chart · overlay wind · step Now \(\d{2}:\d{2}\)$/,
+      /^Chart: base paper_chart · overlay wind, current, waves · step Now \(\d{2}:\d{2}\)$/,
     );
   });
 
@@ -564,7 +564,7 @@ describe("App", () => {
       "lengths ft, speeds kn, distances nm, depths ft",
     );
     expect(window.localStorage.getItem("sailboat-race-routing.settings")).toBe(
-      '{"version":6,"units":{"length":"ft","speed":"kn","distance":"nm","depth":"ft"},"bearings":"degrees","panelWidth":null,"overlays":["depth","seamarks"],"weatherGlyphs":false,"weatherModel":null}',
+      '{"version":7,"units":{"length":"ft","speed":"kn","distance":"nm","depth":"ft"},"bearings":"degrees","panelWidth":null,"overlays":["depth","seamarks"],"weatherLayers":{"wind":true,"current":true,"waves":true},"weatherModel":null}',
     );
 
     // How a direction reads is the same dialog's second choice (SCRUM-874), kept beside the units.
@@ -821,25 +821,36 @@ describe("App", () => {
     expect(screen.getByTestId("toggle-drawer")).toHaveAttribute("aria-expanded", "false");
   });
 
-  it("keeps the weather overlay chosen in Settings across a reload", async () => {
+  it("keeps the weather layer ticks chosen in Settings across a reload (SCRUM-1269)", async () => {
     const first = render(<App />);
     await screen.findByRole("group", { name: /map and weather model/i });
 
     fireEvent.click(screen.getByTestId("open-settings"));
-    fireEvent.change(screen.getByTestId("weather-overlay"), { target: { value: "current" } });
-    expect(window.localStorage.getItem("sailboat-race-routing.weather-overlay")).toBe("current");
-    expect(screen.getByTestId("weather-overlay-note").textContent).toContain(
-      "this picker does not change it yet",
-    );
-    // The Map layers group carries the moved controls and the soundings note (SCRUM-1457).
+    // Wind, Current and Waves replace the old picker and Weather glyphs tick, all on at first run.
+    expect(screen.queryByTestId("weather-overlay")).toBeNull();
+    expect(screen.queryByTestId("toggle-weather-glyphs")).toBeNull();
+    const wind = screen.getByTestId("weather-wind") as HTMLInputElement;
+    const current = screen.getByTestId("weather-current") as HTMLInputElement;
+    const waves = screen.getByTestId("weather-waves") as HTMLInputElement;
+    expect(wind.checked).toBe(true);
+    expect(current.checked).toBe(true);
+    expect(waves.checked).toBe(true);
+    // The weather legend is in Settings only.
+    expect(screen.getByTestId("weather-legend")).toBeInTheDocument();
     expect(screen.getByTestId("map-layers-note").textContent).toContain("own soundings");
-    expect(screen.getByTestId("toggle-weather-glyphs")).toBeInTheDocument();
+
+    fireEvent.click(current);
+    expect(current.checked).toBe(false);
+    expect(window.localStorage.getItem("sailboat-race-routing.settings")).toContain(
+      '"weatherLayers":{"wind":true,"current":false,"waves":true}',
+    );
 
     first.unmount();
     render(<App />);
     fireEvent.click(screen.getByTestId("open-settings"));
 
-    expect((screen.getByTestId("weather-overlay") as HTMLSelectElement).value).toBe("current");
+    expect((screen.getByTestId("weather-current") as HTMLInputElement).checked).toBe(false);
+    expect((screen.getByTestId("weather-wind") as HTMLInputElement).checked).toBe(true);
   });
 
   it("opens Plan Setup from the top bar, and Escape puts the focus back on it", async () => {

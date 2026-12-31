@@ -31,6 +31,8 @@ import type { Boat } from "./timeline";
 import type { ValidationFinding } from "./validation";
 import { labels, type Position, type Waypoint } from "./waypoints";
 import { glyphSvg, type WeatherGlyph } from "./weatherGlyphs";
+import type { GridBox, WeatherGrid, WeatherLayers } from "./weatherGrid";
+import { drawWeatherGrid, hideWeatherGrid, restoreWeatherGrid } from "./weatherGridLayer";
 
 type MapView = ReturnType<typeof mapControlState>;
 
@@ -94,6 +96,9 @@ export function mountCourseMap({
   overlayIds,
   glyphsNow,
   sailsNow,
+  weatherGridNow,
+  weatherLayersNow,
+  boundsAt,
   legsNow,
   findingsNow,
   boatNow,
@@ -129,6 +134,11 @@ export function mountCourseMap({
   overlayIds: MutableRefObject<readonly ChartOverlayId[]>;
   glyphsNow: MutableRefObject<WeatherGlyph[]>;
   sailsNow: MutableRefObject<readonly SailChange[]>;
+  /** The weather grid and its layer ticks (SCRUM-1269). */
+  weatherGridNow: MutableRefObject<WeatherGrid | null>;
+  weatherLayersNow: MutableRefObject<WeatherLayers>;
+  /** Where the settled chart box is reported, so the page can fetch its grid (SCRUM-1269). */
+  boundsAt: MutableRefObject<((box: GridBox) => void) | undefined>;
   /** The plan's legs, whose three states the chart draws (SCRUM-1107). */
   legsNow: MutableRefObject<readonly PlannedLeg[]>;
   findingsNow: MutableRefObject<readonly ValidationFinding[]>;
@@ -241,8 +251,12 @@ export function mountCourseMap({
       };
       const marked = drawn.current;
       const markedFrames = labels(marked.length);
+      // The grid is a canvas layer, so it is hidden for the capture and put back after (SCRUM-1188).
+      hideWeatherGrid(instance);
+      const image = canvas.toDataURL("image/png");
+      restoreWeatherGrid(instance);
       return {
-        image: canvas.toDataURL("image/png"),
+        image,
         width,
         height,
         marks: marked.map((waypoint, index) => {
@@ -299,6 +313,12 @@ export function mountCourseMap({
     drawLegStates(instance, drawn.current, legsNow.current);
     drawFindings(instance, drawn.current, findingsNow.current);
     drawRibbon(instance, trailOf(boatNow.current, ribbonNow.current), ribbonNow.current);
+    drawWeatherGrid(
+      instance,
+      weatherGridNow.current,
+      weatherLayersNow.current,
+      drawn.current,
+    );
     // A course the page already holds is the reason the chart exists — a reload, or a stored
     // course the crew just chose — so it is framed once, as soon as the style can take the move
     // (SCRUM-789). Later imports ask for their own fit, and a chart change does not re-frame a
@@ -314,8 +334,20 @@ export function mountCourseMap({
   // A move the page did not ask for, logged so an applied fit that is later undone is visible.
   // The settled view is also what the conditions readout asks about (SCRUM-738), so the centre
   // is reported here rather than read from the map by the page: MapLibre owns the camera.
+  const reportBounds = () => {
+    const bounds = instance.getBounds();
+    boundsAt.current?.({
+      west: Number(bounds.getWest().toFixed(5)),
+      south: Number(bounds.getSouth().toFixed(5)),
+      east: Number(bounds.getEast().toFixed(5)),
+      north: Number(bounds.getNorth().toFixed(5)),
+    });
+  };
+  // The first settled box, so the grid loads before the crew moves the chart.
+  reportBounds();
   instance.on("moveend", () => {
     trace("moveend", cameraOf(instance));
+    reportBounds();
     const settled = instance.getCenter();
     // The zoom goes with it (SCRUM-680): a copied report names the view the crew was looking at.
     centreAt.current?.(settled.lat, settled.lng, instance.getZoom());

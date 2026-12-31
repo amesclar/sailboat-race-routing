@@ -9,7 +9,6 @@ import { useEffect } from "react";
 
 import { BEARING_CHOICES } from "./bearings";
 import type { ChartOverlayId } from "./chartSources";
-import { WEATHER_LAYERS, type WeatherLayerId, weatherLayerOf } from "./weatherLayer";
 import {
   type Settings,
   PRESET_LABELS,
@@ -17,6 +16,13 @@ import {
   type UnitPreset,
   presetOf,
 } from "./settings";
+import { WeatherLegend } from "./WeatherLegend";
+import {
+  WEATHER_LAYER_IDS,
+  WEATHER_LAYER_LABELS,
+  type WeatherLayerId,
+  type WeatherLayers,
+} from "./weatherGrid";
 
 const PRESETS: UnitPreset[] = ["nautical", "metric", "imperial"];
 
@@ -24,26 +30,21 @@ export function SettingsDialog({
   settings,
   onChange,
   onClose,
-  weatherLayer,
-  onWeatherLayer,
   overlays,
   onToggleOverlay,
-  showGlyphs,
-  onShowGlyphs,
+  weatherLayers,
+  onToggleWeatherLayer,
   weatherModelLabel,
 }: {
   settings: Settings;
   onChange: (settings: Settings) => void;
   onClose: () => void;
-  /** The weather overlay the chart reads (SCRUM-1457): moved here from the top bar. */
-  weatherLayer: WeatherLayerId;
-  onWeatherLayer: (id: WeatherLayerId) => void;
   /** Depth and Seamarks, on by default (SCRUM-1457). */
   overlays: readonly ChartOverlayId[];
   onToggleOverlay: (id: ChartOverlayId) => void;
-  /** The chart's Weather glyphs tick, moved here from the chart's top-left box (SCRUM-1457). */
-  showGlyphs: boolean;
-  onShowGlyphs: (show: boolean) => void;
+  /** Wind, Current and Waves, all on at first run (SCRUM-1269). */
+  weatherLayers: WeatherLayers;
+  onToggleWeatherLayer: (id: WeatherLayerId) => void;
   /** The weather grid model in force, for the source line (SCRUM-1489); empty before the list loads. */
   weatherModelLabel: string;
 }) {
@@ -60,7 +61,7 @@ export function SettingsDialog({
 
   const chosen = presetOf(settings.units);
   const { length, speed, distance, depth } = settings.units;
-  const layer = weatherLayerOf(weatherLayer);
+  const source = weatherModelLabel === "" ? "planner default" : weatherModelLabel;
 
   return (
     <div className="fixed inset-0 z-30 flex items-center justify-center bg-scrim p-6" data-testid="settings-backdrop" onClick={onClose}>
@@ -88,29 +89,6 @@ export function SettingsDialog({
         </div>
         <fieldset className="m-0 flex flex-col gap-2 rounded-[0.6rem] border border-hairline p-[0.9rem]">
           <legend className="px-[0.35rem] py-0 text-[0.85rem] text-muted">Map layers</legend>
-          <div className="flex items-center gap-2 text-sm">
-            <label htmlFor="settings-weather-overlay" className="text-muted">
-              Weather overlay
-            </label>
-            <select
-              id="settings-weather-overlay"
-              className="rounded-[0.4rem] border border-hairline bg-sea px-[0.4rem] py-[0.3rem] font-[inherit] text-[0.8rem] text-ink"
-              aria-describedby="weather-overlay-note"
-              title={layer.notWired}
-              data-testid="weather-overlay"
-              value={weatherLayer}
-              onChange={(event) => onWeatherLayer(event.target.value as WeatherLayerId)}
-            >
-              {WEATHER_LAYERS.map((entry) => (
-                <option key={entry.id} value={entry.id}>
-                  {entry.label}
-                </option>
-              ))}
-            </select>
-          </div>
-          <p id="weather-overlay-note" className="m-0 text-xs text-muted" data-testid="weather-overlay-note">
-            {layer.notWired}
-          </p>
           <label className="flex items-center gap-[0.45rem] text-sm">
             <input
               type="checkbox"
@@ -129,17 +107,23 @@ export function SettingsDialog({
             />
             Seamarks (OpenSeaMap)
           </label>
-          <label className="flex items-center gap-[0.45rem] text-sm">
-            <input
-              type="checkbox"
-              data-testid="toggle-weather-glyphs"
-              checked={showGlyphs}
-              onChange={(event) => onShowGlyphs(event.target.checked)}
-            />
-            Weather glyphs
-          </label>
+          {WEATHER_LAYER_IDS.map((id) => (
+            <label key={id} className="flex items-center gap-[0.45rem] text-sm">
+              <input
+                type="checkbox"
+                data-testid={`weather-${id}`}
+                checked={weatherLayers[id]}
+                onChange={() => onToggleWeatherLayer(id)}
+              />
+              {WEATHER_LAYER_LABELS[id]}
+            </label>
+          ))}
+          <div className="rounded-[0.5rem] border border-hairline p-[0.6rem]">
+            <p className="m-0 mb-[0.35rem] text-[0.78rem] font-bold">Weather grid legend</p>
+            <WeatherLegend source={source} />
+          </div>
           <p className="m-0 text-xs text-muted" data-testid="weather-source">
-            Weather grid source: {weatherModelLabel === "" ? "planner default" : weatherModelLabel}.
+            Weather grid source: {source}.
           </p>
           <p className="m-0 text-xs text-muted" data-testid="map-layers-note">
             Small numbers printed on the NOAA chart are the chart&apos;s own soundings and stay with

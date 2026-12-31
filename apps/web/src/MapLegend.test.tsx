@@ -1,5 +1,5 @@
-// SCRUM-1480: one expandable legend covers marks, waypoints and sail changes, the track states and
-// the weather glyphs.
+// SCRUM-1480: one expandable legend covers marks, waypoints and sail changes and the track states;
+// the weather grid legend lives in Settings (SCRUM-1269).
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
@@ -39,7 +39,7 @@ const PLAN: Plan = {
 
 describe("MapLegend (SCRUM-1480)", () => {
   it("stays closed until opened and then names every symbol the chart draws", () => {
-    render(<MapLegend plan={PLAN} weatherSource="HRRR; current from Port Townsend" />);
+    render(<MapLegend plan={PLAN} />);
     const legend = screen.getByTestId("map-legend");
     expect(legend.tagName).toBe("DETAILS");
     expect((legend as HTMLDetailsElement).open).toBe(false);
@@ -55,10 +55,6 @@ describe("MapLegend (SCRUM-1480)", () => {
     expect(legend).toHaveTextContent(/through each tack and gybe/);
     expect(legend).toHaveTextContent(/Gap — broken track/);
     expect(legend).toHaveTextContent(/Estimated — dashed track/);
-    expect(legend).toHaveTextContent("Weather glyphs");
-    expect(legend).toHaveTextContent(/Wind barb — wind speed and direction/);
-    expect(legend).toHaveTextContent(/Current chevron — current set and drift/);
-    expect(legend).toHaveTextContent(/Wave arrow — wave height and direction/);
-    expect(legend).toHaveTextContent("Wind and current: HRRR; current from Port Townsend.");
+    expect(legend).not.toHaveTextContent("Weather glyphs");
   });
 });

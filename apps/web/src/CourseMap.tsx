@@ -44,6 +44,8 @@ import {
   updateCourseLine,
 } from "./courseLayers";
 import { planGlyphs } from "./weatherGlyphs";
+import { DEFAULT_WEATHER_LAYERS, type WeatherGrid, type WeatherLayers } from "./weatherGrid";
+import { drawWeatherGrid } from "./weatherGridLayer";
 import { findingForMark } from "./validation";
 import type { Boat } from "./timeline";
 import { labels, type PlanWaypoint, type Position } from "./waypoints";
@@ -115,13 +117,13 @@ export function CourseMap({
   onSelectFinding,
   focus = null,
   panelOpen = false,
-  showGlyphs = false,
+  weatherGrid = null,
+  weatherLayers = DEFAULT_WEATHER_LAYERS,
+  onBounds,
 }: CourseMapProps &
   WaypointMapProps & {
     /** Whether the chart draws the plan's sail-change chips (SCRUM-1351): the page owns the switch. */
     showSails?: boolean;
-    /** Whether the chart draws the plan's weather glyphs (SCRUM-1457): set in Settings. */
-    showGlyphs?: boolean;
     /** Room the page's cards and bars leave for the fit (SCRUM-1457). */
     fitRoom?: FitRoom;
     /** Changes when a plan arrives or opens, so the chart fits the plan's track (SCRUM-1457). */
@@ -149,6 +151,12 @@ export function CourseMap({
   // owns, reported to React below, so a wheel or a pinch moves them too.
   const [view, setView] = useState(() => mapControlState({ zoom: 11 }));
   const glyphs = useMemo(() => planGlyphs(course, legs), [course, legs]);
+  // The weather grid draws the forecast across the chart (SCRUM-1269), not one glyph per leg;
+  // the old per-leg glyph markers are kept off.
+  const showGlyphs = false;
+  const weatherGridNow = useRef<WeatherGrid | null>(weatherGrid);
+  const weatherLayersNow = useRef<WeatherLayers>(weatherLayers);
+  const boundsAt = useRef(onBounds);
   // The track is the plan's routed points when it has them (through every tack and gybe), else
   // the course point to point from mark to mark (SCRUM-1480).
   const track = useMemo(() => trackOfCourse(course, legs), [course, legs]);
@@ -250,6 +258,9 @@ export function CourseMap({
     glyphsNow.current = glyphs;
     sailsNow.current = sailChanges;
     legsNow.current = legs;
+    weatherGridNow.current = weatherGrid;
+    weatherLayersNow.current = weatherLayers;
+    boundsAt.current = onBounds;
     findingsNow.current = findings;
     selectFinding.current = onSelectFinding;
     centreAt.current = onCentre;
@@ -296,6 +307,9 @@ export function CourseMap({
       overlayIds,
       glyphsNow,
       sailsNow,
+      weatherGridNow,
+      weatherLayersNow,
+      boundsAt,
       legsNow,
       findingsNow,
       boatNow,
@@ -392,6 +406,16 @@ export function CourseMap({
   });
 
   useGlyphMarkers({ instance: map, glyphs, show: showGlyphs });
+
+  // The weather grid layer: a new grid, a layer tick or a new course redraws it; the chart's
+  // `style.load` handler draws it again after a chart change, from the refs above.
+  useEffect(() => {
+    const instance = map.current;
+    if (!instance) {
+      return;
+    }
+    drawWeatherGrid(instance, weatherGrid, weatherLayers, course);
+  }, [weatherGrid, weatherLayers, course]);
 
   useSailMarkers({ instance: map, sailChanges: visibleSailChanges, show: showSails });
 

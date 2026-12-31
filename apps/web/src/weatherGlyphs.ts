@@ -100,7 +100,7 @@ export function planGlyphs(course: Waypoint[], legs: readonly PlannedLeg[]): Wea
 }
 
 /** The feathers, stacked down the staff from its tip, in the speed's colour. */
-function featherSvg(feathers: BarbFeatures, colour: string): string {
+export function featherSvg(feathers: BarbFeatures, colour: string): string {
   if (feathers.calm) {
     return `<circle cx="24" cy="11" r="3.2" fill="none" stroke="${colour}" stroke-width="1.8"/>`;
   }
@@ -125,7 +125,7 @@ function featherSvg(feathers: BarbFeatures, colour: string): string {
 }
 
 /** The tier's chevrons, pointing where the water sets, with the package's dark rim underneath. */
-function chevronSvg(tier: CurrentTier): string {
+export function chevronSvg(tier: CurrentTier): string {
   const width = tier.bold ? 3 : 2.2;
   const tops = tier.chevrons === 2 ? [29, 36] : [36];
   const rim = tops

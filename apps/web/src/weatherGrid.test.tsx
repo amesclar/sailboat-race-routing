@@ -6,10 +6,20 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { ForecastModel } from "./api";
 import {
+  checkerboard,
   chosenWeatherModel,
+  clearOfMarkers,
+  currentImageKey,
+  gridBoxOf,
+  gridDimensions,
+  gridFeatures,
   useWeatherGrid,
+  waveImageKey,
+  waveRotate,
   weatherGridUrl,
+  weatherLayersLabel,
   weatherModelLabel,
+  windImageKey,
 } from "./weatherGrid";
 
 const MODELS: ForecastModel[] = [
@@ -106,5 +116,98 @@ describe("weatherGrid (SCRUM-1489)", () => {
     screen.getByText("change").click();
     await waitFor(() => expect(screen.getByTestId("grid-hour").textContent).toBe(`gfs-${HOUR}`));
     expect(calls.filter((url) => url.includes("/api/v1/weather-grid?"))).toHaveLength(2);
+  });
+});
+
+describe("weather grid maths (SCRUM-1269)", () => {
+  const GRID = {
+    hour: HOUR,
+    wind: {
+      points: [
+        { latitude: 48, longitude: -122, from_deg: 270, knots: 12 },
+        { latitude: 48, longitude: -122.5, from_deg: null, knots: null },
+      ],
+    },
+    current: {
+      stations: ["PUG1703"],
+      points: [
+        { latitude: 48, longitude: -122, set_deg: 90, drift_knots: 0.8 },
+        { latitude: 48, longitude: -122.5, set_deg: null, drift_knots: null },
+      ],
+    },
+    waves: {
+      points: [
+        { latitude: 48, longitude: -122, height_m: 1.4, direction_deg: 200 },
+        { latitude: 48, longitude: -122.5, height_m: null, direction_deg: null },
+      ],
+    },
+    warnings: [],
+  };
+  const ALL = { wind: true, current: true, waves: true };
+
+  it("puts the 80 px spacing on a 20 by 20 cap", () => {
+    expect(gridDimensions(1440, 820)).toEqual({ cols: 18, rows: 10 });
+    expect(gridDimensions(4000, 4000)).toEqual({ cols: 20, rows: 20 });
+    expect(gridDimensions(40, 40)).toEqual({ cols: 1, rows: 1 });
+  });
+
+  it("thins by checkerboard and keeps clear of chart markers", () => {
+    const points = Array.from({ length: 4 }, (_unused, index) => ({
+      latitude: 48,
+      longitude: -122 + index * 0.1,
+    }));
+    expect(checkerboard(points, 2)).toHaveLength(2);
+    const project = (latitude: number, longitude: number): [number, number] => [
+      (longitude + 122) * 1000,
+      (latitude - 48) * 1000,
+    ];
+    const kept = clearOfMarkers(points, [points[0]], 30, project);
+    expect(kept).toHaveLength(3);
+    expect(kept).not.toContain(points[0]);
+  });
+
+  it("builds the box a set of marks needs and names the active layers", () => {
+    expect(gridBoxOf([])).toBeNull();
+    expect(gridBoxOf([{ latitude: 48, longitude: -122 }])).toEqual({
+      west: -122.005,
+      south: 47.995,
+      east: -121.995,
+      north: 48.005,
+    });
+    expect(weatherLayersLabel(ALL)).toBe("wind, current, waves");
+    expect(weatherLayersLabel({ wind: false, current: false, waves: false })).toBe("none");
+  });
+
+  it("keys and turns each glyph by its layer's own table", () => {
+    expect(windImageKey(12.4)).toBe("weather-wind-12");
+    expect(windImageKey(80)).toBe("weather-wind-50");
+    expect(currentImageKey(0.8)).toBe("weather-current-moderate");
+    expect(waveImageKey(1.4)).toBe("weather-waves-moderate");
+    expect(waveRotate(200)).toBe(20);
+  });
+
+  it("builds one point feature per reading and skips a missing reading", () => {
+    const data = gridFeatures(GRID, ALL);
+    expect(data.features).toHaveLength(3);
+    expect(data.features[0].properties).toEqual({
+      layer: "wind",
+      icon: "weather-wind-12",
+      rotate: 270,
+    });
+    expect(data.features[1].properties).toEqual({
+      layer: "current",
+      icon: "weather-current-moderate",
+      rotate: 90,
+    });
+    expect(data.features[2].properties).toEqual({
+      layer: "waves",
+      icon: "weather-waves-moderate",
+      rotate: 20,
+    });
+    expect(gridFeatures(GRID, { wind: false, current: false, waves: false }).features).toEqual([]);
+    expect(gridFeatures(null, ALL).features).toEqual([]);
+    expect(
+      gridFeatures(GRID, ALL, { omit: (point) => point.longitude === -122 }).features,
+    ).toEqual([]);
   });
 });

@@ -10,6 +10,7 @@ import type { CaptureChart, SailChange } from "./printing";
 import type { Boat } from "./timeline";
 import type { ValidationFinding } from "./validation";
 import type { PlanWaypoint, Position, Waypoint } from "./waypoints";
+import type { GridBox, WeatherGrid, WeatherLayers } from "./weatherGrid";
 
 export type CourseMapProps = {
 
@@ -93,4 +94,10 @@ export type CourseMapProps = {
   /** Whether the results drawer covers the chart's right edge, so the controls step clear of it
    * (SCRUM-1021). */
   panelOpen?: boolean;
+  /** The weather grid the chart draws (SCRUM-1269): null while it loads or has no answer. */
+  weatherGrid?: WeatherGrid | null;
+  /** Which weather layers the chart draws, set in Settings (SCRUM-1269). */
+  weatherLayers?: WeatherLayers;
+  /** The chart box when the map settles, so the page can fetch its grid (SCRUM-1269). */
+  onBounds?: (box: GridBox) => void;
 };

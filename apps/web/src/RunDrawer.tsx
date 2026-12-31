@@ -55,7 +55,6 @@ export function RunDrawer({
   inputsChangedNote = null,
   offSheet = null,
   onShowAll,
-  weatherSource = null,
 }: {
   /** Whether the drawer is on screen; hidden, it is inert and keeps the plan. */
   open: boolean;
@@ -110,8 +109,6 @@ export function RunDrawer({
   offSheet?: { off: number; total: number } | null;
   /** Fit the chart to the whole course, so every mark is in the picture (SCRUM-1332). */
   onShowAll?: () => void;
-  /** Where the weather glyphs' numbers came from, for the one legend (SCRUM-1480). */
-  weatherSource?: string | null;
 }) {
   // The bottom bar's Save button asks the Saved plans card to save the plan on screen (SCRUM-1480).
   const [saveToken, setSaveToken] = useState(0);
@@ -216,7 +213,7 @@ export function RunDrawer({
               </div>
             ) : null}
             {/* One expandable legend for every symbol the chart draws (SCRUM-1480). */}
-            <MapLegend plan={plan} weatherSource={weatherSource} />
+            <MapLegend plan={plan} />
             <Schedule
               plan={plan}
               units={units}

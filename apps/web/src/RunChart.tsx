@@ -18,6 +18,7 @@ import { useChartReadout } from "./useChartReadout";
 import type { useCourse } from "./useCourse";
 import type { usePlan } from "./usePlan";
 import type { CameraFacts } from "./versionInfo";
+import type { GridBox, WeatherGrid, WeatherLayers } from "./weatherGrid";
 import { checkMissingLine, moveTarget } from "./validation";
 import {
   addWaypoint,
@@ -54,7 +55,9 @@ export function RunChart({
   panelInset,
   panelOpen,
   showSails,
-  showGlyphs = false,
+  weatherGrid = null,
+  weatherLayers,
+  onBounds,
   planHour = null,
 }: {
   chart: ChartBaseId;
@@ -90,8 +93,12 @@ export function RunChart({
   panelOpen: boolean;
   /** Whether the chart draws the plan's sail-change chips (SCRUM-1351): the page owns the switch. */
   showSails: boolean;
-  /** Whether the chart draws the plan's weather glyphs; set in Settings (SCRUM-1457). */
-  showGlyphs?: boolean;
+  /** The weather grid the chart draws: the plan's saved weather or the live model (SCRUM-1269). */
+  weatherGrid?: WeatherGrid | null;
+  /** Which weather layers to draw, set in Settings (SCRUM-1269). */
+  weatherLayers?: WeatherLayers;
+  /** The settled chart box, so the page can fetch the grid for it (SCRUM-1269). */
+  onBounds?: (box: GridBox) => void;
   /** The plan's own start hour (SCRUM-1464): the Route check reads the series at this hour, not the map hour. */
   planHour?: string | null;
 }) {
@@ -189,7 +196,9 @@ export function RunChart({
           ribbon={planState.ribbon}
           captureRef={capture}
           showSails={showSails}
-          showGlyphs={showGlyphs}
+          weatherGrid={weatherGrid}
+          weatherLayers={weatherLayers}
+          onBounds={onBounds}
           sailChanges={planState.printChanges}
           waypoints={planState.waypoints}
           pendingWaypoints={planState.pendingWaypoints}

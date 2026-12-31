@@ -63,6 +63,13 @@ import { type PageInputs, samePageInputs, usePlan } from "./usePlan";
 import { usePrint } from "./usePrint";
 import type { Units } from "./units";
 import type { CameraFacts, RunFacts } from "./versionInfo";
+import {
+  DEFAULT_WEATHER_LAYERS,
+  type GridBox,
+  type WeatherLayers,
+  gridBoxOf,
+  useWeatherGrid,
+} from "./weatherGrid";
 
 export function RunPage({
   units = DEFAULT_SETTINGS.units,
@@ -98,7 +105,8 @@ export function RunPage({
   onPlanHour = () => undefined,
   onSavedModel = () => undefined,
   onMarks = () => undefined,
-  showGlyphs = false,
+  weatherModel = "",
+  weatherLayers = DEFAULT_WEATHER_LAYERS,
   placeFocus = null,
   children,
 }: {
@@ -153,8 +161,10 @@ export function RunPage({
   /** How many marks the course on the chart holds: the top bar asks for the crew position only
    * while there is no course (SCRUM-1480). */
   onMarks?: (count: number) => void;
-  /** Whether the chart draws the plan's weather glyphs; the shell owns the tick (SCRUM-1457). */
-  showGlyphs?: boolean;
+  /** The weather grid model the chart asks for: the top bar's choice, or a saved plan's own (SCRUM-1489, SCRUM-1269). */
+  weatherModel?: string;
+  /** Which weather grid layers the chart draws, set in Settings (SCRUM-1269). */
+  weatherLayers?: WeatherLayers;
   /**
    * The saved place the top bar's search picked (SCRUM-737): the chart flies to it and rings it. A
    * place pick outranks the check's focus, because the crew asked for it a moment ago.
@@ -583,6 +593,23 @@ export function RunPage({
     onSavedModel(savedModel);
   }, [onSavedModel, savedModel]);
 
+  // The weather grid (SCRUM-1269): with a saved plan open it asks for the plan's own saved weather
+  // over its course box at its own hour (SCRUM-1266); with no plan it asks for the live model
+  // over the visible chart box at the chart hour. The map reports its settled box.
+  const [chartBox, setChartBox] = useState<GridBox | null>(null);
+  const savedOpen = openSavedId !== null;
+  const courseBox = gridBoxOf(course.course);
+  const weatherBox = savedOpen ? courseBox : chartBox;
+  const weatherHour = savedOpen
+    ? (plannedWith?.starts_at ?? null)
+    : (shownAt ?? openedHour ?? null);
+  const weatherGrid = useWeatherGrid({
+    box: weatherBox,
+    hour: weatherHour,
+    model: weatherModel,
+    boxKind: savedOpen ? "course" : "chart",
+  });
+
   return (
     <>
       <RunChart
@@ -607,7 +634,9 @@ export function RunPage({
         panelInset={drawerOpen ? shownPanelWidth : 0}
         panelOpen={drawerOpen}
         showSails={showSails}
-        showGlyphs={showGlyphs}
+        weatherGrid={weatherGrid.grid}
+        weatherLayers={weatherLayers}
+        onBounds={setChartBox}
         planHour={plannedWith?.starts_at ?? null}
       />
 
@@ -702,7 +731,6 @@ export function RunPage({
         }
         openSavedId={openSavedId}
         modelNote={planState.modelNote}
-        weatherSource={glyphSource}
         onOpenSaved={planState.openSavedPlan}
         noPolar={noPolar}
         inputsChangedNote={inputsChangedNote}

@@ -1,8 +1,9 @@
-// The legend under the weather toggle: the same tables the glyphs read, so the colours and the
-// ranges cannot drift from what is drawn. The source sentence names where the plan's numbers came
-// from, because a barbs layer without a source is a drawing, not a forecast.
+// The weather grid legend shown in Settings (SCRUM-1269): the same tables the glyphs read, so the
+// colours and the ranges cannot drift from what is drawn. The source sentence names where the
+// grid's numbers came from, because a barbs layer without a source is a drawing, not a forecast.
 
 import { CURRENT_TIERS, tierRangeLabel } from "./vendor/chart-render/currentTiers";
+import { WAVE_TIERS, waveRangeLabel } from "./vendor/chart-render/waveTiers";
 import { legendTicks, windColorCssGradient } from "./vendor/chart-render/windColorScale";
 
 export function WeatherLegend({ source }: { source: string }) {
@@ -34,7 +35,20 @@ export function WeatherLegend({ source }: { source: string }) {
           </li>
         ))}
       </ul>
-      <p className="m-0 text-[0.65rem] text-muted">Wind and current: {source}.</p>
+      <p className="m-0 text-[0.7rem] text-muted">Wave arrows, height</p>
+      <ul className="m-0 flex list-none flex-wrap gap-x-3 gap-y-[0.15rem] p-0 text-[0.68rem]">
+        {WAVE_TIERS.map((tier) => (
+          <li key={tier.id} className="flex items-center gap-[0.3rem]">
+            <span
+              className="inline-block h-[0.55rem] w-[0.55rem] rounded-[0.15rem] border border-[#0b1220]"
+              style={{ background: tier.color }}
+              aria-hidden="true"
+            />
+            {waveRangeLabel(tier, "metric")}
+          </li>
+        ))}
+      </ul>
+      <p className="m-0 text-[0.65rem] text-muted">Wind, current and waves: {source}.</p>
     </div>
   );
 }
