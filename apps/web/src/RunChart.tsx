@@ -56,6 +56,7 @@ export function RunChart({
   panelInset,
   panelOpen,
   showSails,
+  savedPlan = false,
   weatherGrid = null,
   weatherLayers,
   onBounds,
@@ -94,6 +95,9 @@ export function RunChart({
   panelOpen: boolean;
   /** Whether the chart draws the plan's sail-change chips (SCRUM-1351): the page owns the switch. */
   showSails: boolean;
+  /** True while an opened saved plan is on screen: the time cursor card hides its weather rows and
+   * note (SCRUM-1498). */
+  savedPlan?: boolean;
   /** The weather grid the chart draws: the plan's saved weather or the live model (SCRUM-1269). */
   weatherGrid?: WeatherGrid | null;
   /** Which weather layers to draw, set in Settings (SCRUM-1269). */
@@ -329,6 +333,7 @@ export function RunChart({
           onChange={setCursor}
           report={report}
           units={units}
+          hideWeather={savedPlan}
         />
       ) : null}
 

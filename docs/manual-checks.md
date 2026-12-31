@@ -484,17 +484,18 @@ already loaded, the saved plan is still on the same leg.
    Results** to open it; then press **Open** on `san-juan-1025-plan — a sail change at a mark`
    under **Saved plans**, and set the **Time** slider to its left end (`start`). The chart fits the
    plan, the schedule is in the drawer, and the bar appears at the chart's lower left: a **Time**
-   slider, the clock, `start` or `+n h n min`, the leg under the boat, the sail, then wind, current,
-   waves and ground speed. The clock reads the start time, **−10 min** is disabled and **+10 min** is
-   enabled.
+   slider, the clock, `start` or `+n h n min`, the leg under the boat and the sail. With a saved plan
+   open the wind, current, waves and ground-speed line and the note line under it are hidden, and the
+   footer shows one plain line such as `Plan start 07:00 PST · Sat 7 Nov 2026` instead of the forecast
+   steps and the shown-hour line (SCRUM-1498). The clock reads the start time, **−10 min** is disabled
+   and **+10 min** is enabled.
 2. **Drag from the start to the end.** The arrow walks the drawn line from the first mark to the last
    and turns at each corner; the leg label, sail and numbers change at the mark; the clock at the end
    reads the arrival time the schedule prints, and **+10 min** is disabled there. **−10 min** is
    disabled at the start.
 3. **Match the row.** At any minute, the sail, wind, current and ground speed in the bar are the
    numbers on that leg's row in the schedule. That is the point of the cursor: one answer, two views.
-4. **Waves.** Without fetching conditions the row says `not fetched`. Fetch them, then the height
-   walks between the report's hours and carries `ref. only`. A report whose cell was land shows `—`.
+4. **Fresh plan card and saved plan card.** With the saved plan open, the wind, current, waves and ground-speed line and the note line are hidden (SCRUM-1498). Open a fresh plan (plan the route): both lines show, and the note says the card shows the wind and current the plan read at the start of the leg the boat is on; the planner itself reads the weather along the track. Dragging fetches nothing; waves come from the conditions fetch, at the start mark. Without fetching conditions the waves row says `not fetched`. Fetch them, then the height walks between the report's hours and carries `ref. only`. A report whose cell was land shows `—`.
 5. **Keyboard.** Tab to the slider and press the arrow keys: a minute a press, and the boat follows.
 6. **The ribbon.** The last few readings are a faint dashed line with a dot at each sample, joined to
    the boat, so the trend along the leg is visible at a glance.

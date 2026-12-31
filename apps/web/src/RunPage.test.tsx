@@ -581,6 +581,11 @@ describe("RunPage", () => {
     expect(
       note.compareDocumentPosition(screen.getByTestId("schedule")) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
+    // The saved plan's time cursor card hides its weather rows and note (SCRUM-1498).
+    const timeline = await screen.findByTestId("plan-timeline");
+    expect(timeline).toHaveTextContent("Time");
+    expect(within(timeline).queryByTestId("cursor-wind")).toBeNull();
+    expect(within(timeline).queryByTestId("cursor-note")).toBeNull();
     // The header line is built from the saved plan's own inputs, not the page's picks (SCRUM-1351).
     const header = screen.getByTestId("plan-inputs-summary");
     expect(header).toHaveTextContent(/Margaret II/);

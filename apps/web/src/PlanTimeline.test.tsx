@@ -166,6 +166,52 @@ describe("PlanTimeline", () => {
     expect(screen.getByTestId("cursor-waves")).toHaveTextContent("0.80 m");
   });
 
+  it("hides the weather rows and note while a saved plan is open, and restores them after (SCRUM-1498)", () => {
+    const onChange = vi.fn();
+    const common = {
+      plan: PLAN,
+      readings: READINGS,
+      seconds: 0,
+      onChange,
+      report: REPORT,
+      units: DEFAULT_SETTINGS.units,
+    };
+    const { rerender } = render(<PlanTimeline {...common} hideWeather />);
+
+    // The slider row and the row under it stay.
+    expect(screen.getByTestId("time-cursor")).toBeInTheDocument();
+    expect(screen.getByTestId("cursor-clock")).toBeInTheDocument();
+    expect(screen.getByTestId("cursor-elapsed")).toHaveTextContent("start");
+    expect(screen.getByTestId("cursor-back")).toBeInTheDocument();
+    expect(screen.getByTestId("cursor-forward")).toBeInTheDocument();
+    expect(screen.getByTestId("cursor-leg")).toHaveTextContent("WP01 → WP02");
+    expect(screen.getByTestId("cursor-sail")).toHaveTextContent("Spinnaker light");
+    // No Wind, Current, Waves or Ground line and no note line.
+    expect(screen.queryByTestId("cursor-wind")).toBeNull();
+    expect(screen.queryByTestId("cursor-current")).toBeNull();
+    expect(screen.queryByTestId("cursor-waves")).toBeNull();
+    expect(screen.queryByTestId("cursor-ground")).toBeNull();
+    expect(screen.queryByTestId("cursor-note")).toBeNull();
+
+    // Closing the saved plan brings the full card back.
+    rerender(<PlanTimeline {...common} />);
+    expect(screen.getByTestId("cursor-wind")).toBeInTheDocument();
+    expect(screen.getByTestId("cursor-current")).toBeInTheDocument();
+    expect(screen.getByTestId("cursor-waves")).toBeInTheDocument();
+    expect(screen.getByTestId("cursor-ground")).toBeInTheDocument();
+    expect(screen.getByTestId("cursor-note")).toBeInTheDocument();
+  });
+
+  it("words the fresh plan note as the card's own samples (SCRUM-1498)", () => {
+    show(0);
+
+    const note = screen.getByTestId("cursor-note");
+    expect(note).toHaveTextContent(
+      "The card shows the wind and current the plan read at the start of the leg the boat is on; the planner itself reads the weather along the track. Dragging fetches nothing. Waves come from the conditions fetch, at the start mark.",
+    );
+    expect(note).not.toHaveTextContent("hold from the mark it starts at");
+  });
+
   it("reads speeds in the page's units", () => {
     render(
       <PlanTimeline
