@@ -4769,8 +4769,8 @@ Covered by `apps/web/src/App.test.tsx` for the names, titles, icon hidden from t
    **Action:** Open **Plan Results** (if it is closed), then under **Saved plans** open `san-juan-1025-plan — a sail change at a mark`. Wait for the chart to settle. Do not pan yet.
    **Expected:** every mark and the plan track fit inside the chart left of the open panel and stay clear of the top bar, footer, Route check card, Conditions readout, map controls and timeline.
 5. **A hand pan is kept.** ✅ / ❌
-   **Action:** Pan the chart by hand until at least one mark leaves the view, and wait. Then press **Show all marks** beside the print warning (open **Plan Results** if it is closed).
-   **Expected:** the view you moved by hand stays where it was moved; the chart does not snap back. **Show all marks** fits every mark and the plan track back inside the chart left of the open panel.
+   **Action:** Pan the chart by hand until at least one mark leaves the view, and wait.
+   **Expected:** the view you moved by hand stays where it was moved; the chart does not snap back. Show all marks is checked in SCRUM-1098 step 3.
 6. **Cards at narrow widths.** ✅ / ❌
    **Action:** Check the chart with the drawer closed and open at 1440 × 900, 1024 px and 768 px wide; make one waypoint edit so the Replan bar shows.
    **Expected:** the Conditions readout, Route check card, chart credit, map controls and time bar stay inside the window, do not cover each other or the plan and marks, and stay reachable with Plan Results open. The Replan bar fits with them.
