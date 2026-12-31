@@ -52,6 +52,7 @@
 | UX mock-up reviews | At least the top three screens need an owner review and produce 0.2.8 tickets. | Owner and `0.2.7-ux` | Continue in the agreed order. |
 | Helper chats for T4, T5, T7 | Agreed 2026-12-28: `0.2.7-other` takes T4 (SCRUM-1423) and T7 (SCRUM-1424); `0.2.7-ux` takes T5 (SCRUM-1422). Messages are in [helper-handoff.md](../helper-handoff.md). | Agent and owner | Post the ready note when T1 (and T3) merge. |
 | Estimate backfill and round-close check | SCRUM-1425 sets 1 point on the seven unpointed 0.2.6 tickets. The round-close estimate check goes in `.rules/local/planning.md` with SCRUM-1413. No metrics report change (owner, 2026-12-28). | Agent | Run SCRUM-1425 and add the rule line in SCRUM-1413. |
+| SCRUM-1479 router upwind edge fix version | Owner confirmed 2026-12-30: fix in 0.2.7 as the round's one blocker code fix, with a feature branch to `develop`, the `freeze-exception` label, and a cherry-pick to `testing/0.2.7` after the owner agrees. `docs/freeze.json` and SCRUM-1436 record the commit. | Agent | Start when the owner says `implement SCRUM-1479`. |
 
 ## Key 1 step 1 design answers — agreed 2026-12-30 (SCRUM-1434)
 
