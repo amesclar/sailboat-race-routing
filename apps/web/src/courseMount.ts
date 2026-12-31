@@ -20,6 +20,7 @@ import {
   drawLegStates,
   drawOverlays,
   drawRibbon,
+  drawRoundingArcs,
   trailOf,
 } from "./courseLayers";
 import { mapControlState } from "./mapCamera";
@@ -215,7 +216,11 @@ export function mountCourseMap({
       }),
     );
   syncControls();
-  instance.on("zoom", syncControls);
+  instance.on("zoom", () => {
+    syncControls();
+    // The rounding arc keeps its minimum on-screen size at every zoom (SCRUM-1485).
+    drawRoundingArcs(instance, drawn.current, trackNow.current);
+  });
   instance.on("rotate", syncControls);
   instance.on("pitch", syncControls);
   // The marks the camera has left off the chart (SCRUM-1332): the print warning beside the print
@@ -312,6 +317,7 @@ export function mountCourseMap({
     drawCourse(instance, trackNow.current);
     drawLegStates(instance, drawn.current, legsNow.current);
     drawFindings(instance, drawn.current, findingsNow.current);
+    drawRoundingArcs(instance, drawn.current, trackNow.current, true);
     drawRibbon(instance, trailOf(boatNow.current, ribbonNow.current), ribbonNow.current);
     drawWeatherGrid(
       instance,

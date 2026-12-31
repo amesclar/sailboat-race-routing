@@ -91,6 +91,13 @@ export function MapLegend({ plan }: { plan: Plan }) {
               <span className="font-semibold">Estimated</span>{" "}
               <span className="text-muted">— dashed track after a gap; its time is an estimate.</span>
             </li>
+            <li>
+              <span className="font-semibold">Rounding</span>{" "}
+              <span className="text-muted">
+                — red arc for round to port, green arc for round to starboard; the arc keeps a
+                minimum size on screen and the mark symbol stays above it.
+              </span>
+            </li>
           </ul>
         </section>
       </div>

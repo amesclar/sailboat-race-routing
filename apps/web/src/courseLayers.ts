@@ -12,12 +12,14 @@ import {
   legPaths,
   legStateFeatures,
 } from "./planStates";
+import { roundingArcs } from "./roundingArcs";
 import type { Boat } from "./timeline";
 import { FINDING_STYLE, type ValidationFinding, segmentsByLevel } from "./validation";
 import type { Position, Waypoint } from "./waypoints";
 
 export const LINE_SOURCE = "course";
 export const RIBBON_SOURCE = "boat-ribbon";
+const ROUNDING_SOURCE = "rounding-arcs";
 const SAMPLES_SOURCE = "boat-ribbon-samples";
 // The route check's own layers, above the course line (SCRUM-659).
 const BLOCKED_SOURCE = "validation-blocked";
@@ -290,7 +292,66 @@ export function updateCourseLine(
   // directly. Once loaded, findings are redrawn even when there is no track line at all.
   if (ready) {
     drawFindings(instance, course, findings);
+    drawRoundingArcs(instance, course, track, ready);
   }
+}
+
+/**
+ * The rounding arcs around rounded marks (SCRUM-1485): one line per rounded mark in its side
+ * colour, drawn above the track so the bulge shows, below the DOM markers so the mark symbol stays
+ * above the track. The minimum on-screen size is a symbol; a larger real rounding follows the
+ * track. `setStyle` drops the source, so this also runs on every `style.load`, and on zoom so the
+ * pixel size stays the same.
+ */
+export function drawRoundingArcs(
+  instance: maplibregl.Map,
+  course: readonly Waypoint[],
+  track: readonly Position[],
+  ready: boolean = instance.isStyleLoaded() === true,
+) {
+  if (!ready || typeof instance.project !== "function" || typeof instance.unproject !== "function") {
+    return;
+  }
+  const arcs = roundingArcs(
+    course,
+    track,
+    (longitude, latitude) => {
+      const point = instance.project([longitude, latitude]);
+      return { x: point.x, y: point.y };
+    },
+    (x, y) => {
+      const point = instance.unproject([x, y]);
+      return { longitude: point.lng, latitude: point.lat };
+    },
+  );
+  const data = {
+    type: "FeatureCollection" as const,
+    features: arcs.map((arc) => ({
+      type: "Feature" as const,
+      properties: { colour: arc.colour },
+      geometry: { type: "LineString" as const, coordinates: arc.coordinates },
+    })),
+  };
+  const drawn = instance.getSource(ROUNDING_SOURCE);
+  if (drawn && "setData" in drawn) {
+    (drawn as maplibregl.GeoJSONSource).setData(data);
+    return;
+  }
+  instance.addSource(ROUNDING_SOURCE, { type: "geojson", data });
+  // Above the track and the leg states, below the findings so a checked stretch is not hidden.
+  const before = instance.getLayer(`${WARNING_SOURCE}-line`)
+    ? `${WARNING_SOURCE}-line`
+    : undefined;
+  instance.addLayer(
+    {
+      id: "rounding-arcs-line",
+      type: "line",
+      source: ROUNDING_SOURCE,
+      layout: { "line-cap": "round", "line-join": "round" },
+      paint: { "line-color": ["get", "colour"], "line-width": 2.5 },
+    },
+    before,
+  );
 }
 
 /**

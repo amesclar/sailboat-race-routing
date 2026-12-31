@@ -74,6 +74,14 @@ The redesign makes two objects:
   the course through the mark's point. Storing the two ends of an SI line is a later refinement.
 - **No line connects the marks.** The course is not a drawn route. The only drawn line is the
   plan's track.
+- **The rounding is part of the track** (SCRUM-1485): each rounded mark with a side draws a small
+  arc in the side colour on the correct side: red for port (the boat passes right of the course)
+  and green for starboard (left). The arc has a minimum on-screen size (16 px); when the real
+  rounding on the track is larger, the true track near the mark is coloured. Both the baseline
+  and the alternate plan show it. The mark symbol stays above the track and no object covers the
+  arc. A start, finish, log or no-side mark draws no arc. The arc is a symbol, not a measurement:
+  it carries no distance, and the planner, the route check, the exports and the print do not
+  change.
 - **The plan always routes over water** (SCRUM-1465, owner decision 2026-12-29): the Route along
   the water checkbox and the plan request's `route` flag are removed; a request with `route: false`
   has no effect. The track covers every leg, including legs between marks. Straight lines between
