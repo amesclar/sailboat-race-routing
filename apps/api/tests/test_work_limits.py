@@ -97,7 +97,6 @@ def test_a_second_plan_in_the_same_minute_is_a_429_with_a_wait() -> None:
         "/v1/legs/7/routes",
         "/v1/legs/7/routes/gpx",
         "/v1/legs/7/validation",
-        "/v1/documents/extract",
     ],
 )
 def test_every_route_that_creates_work_spends_the_same_minute(path: str) -> None:

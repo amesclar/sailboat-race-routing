@@ -24,7 +24,6 @@ def test_health_reports_ok() -> None:
         "service": "api",
         "environment": "test",
         "version": settings.version,
-        "extraction": "not configured",
         "google_satellite_enabled": False,
         "conditions": "live",
         "upstream_spend_today": 0.0,
@@ -34,7 +33,6 @@ def test_health_reports_ok() -> None:
             "land_mask": "ready",
             "chart": "ready",
             "depth": "ready",
-            "extraction": "not configured",
         },
         "missing": [],
     }
@@ -114,24 +112,6 @@ def test_health_defaults_to_development() -> None:
     assert client.get("/health").json()["environment"] == "development"
 
 
-def test_health_reports_whether_an_extraction_key_is_configured() -> None:
-    """The health body says a key is set, and nothing about the key itself."""
-    client = TestClient(
-        create_app(
-            Settings(
-                environment="test",
-                extraction_api_key="secret-key",
-                extraction_api_url="https://provider.test/v1/chat",
-                extraction_model="small-model",
-            )
-        )
-    )
-    body = client.get("/health").json()
-
-    assert body["extraction"] == "configured"
-    assert "secret-key" not in str(body)
-
-
 def test_health_is_a_503_naming_a_setting_that_points_nowhere(tmp_path: Path) -> None:
     """A directory named in a setting and missing on disk would refuse every plan."""
     settings = Settings(
@@ -177,9 +157,3 @@ def test_health_names_a_chart_recording_that_cannot_be_read(tmp_path: Path) -> N
 
     assert response.status_code == 200
     assert response.json()["data_sources"]["chart"] == "missing"
-
-
-def test_health_needs_all_three_provider_settings() -> None:
-    """A key without a model is not a working path, and the body does not claim one."""
-    client = TestClient(create_app(Settings(environment="test", extraction_api_key="secret-key")))
-    assert client.get("/health").json()["extraction"] == "not configured"

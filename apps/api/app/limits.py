@@ -214,26 +214,24 @@ class TileLimiter:
 
 
 # The routes that create work, matched by path rather than by a call in each route: they are spread
-# over four modules, and a new one that forgot the call would be uncounted (SCRUM-667). The plan
-# exports and the route export carry a suffix; the validation and extraction routes do not.
+# over three modules, and a new one that forgot the call would be uncounted (SCRUM-667). The plan
+# exports and the route export carry a suffix; the validation route does not.
 _WORK_PATH = re.compile(r"/legs/\d+/(?:plans(?:/saved)?|routes|validation)(?:/gpx|\.pdf|\.csv)?$")
-_EXTRACTION_PATH = "/documents/extract"
 _BODY_METHODS = frozenset({"POST", "PUT", "PATCH"})
 
 
 def is_work_path(path: str) -> bool:
     """Whether this path creates work, and so spends the service's minute and day (SCRUM-667)."""
-    return path.endswith(_EXTRACTION_PATH) or bool(_WORK_PATH.search(path))
+    return bool(_WORK_PATH.search(path))
 
 
 class WorkLimiter:
     """The per-address minute, the UTC day's cap and the request-body cap, applied by path.
 
     A middleware rather than a call at the top of each route, because the routes that create work
-    live in `api.py`, `routing_api.py`, `validation_api.py` and `extract_api.py`; one place that
-    decides what counts is how the route added next month is counted too. The body cap is checked
-    for every write, because the polar import and the SI/NOR import are the two bodies whose size a
-    caller chooses.
+    live in `api.py`, `routing_api.py` and `validation_api.py`; one place that decides what counts
+    is how the route added next month is counted too. The body cap is checked for every write,
+    because the polar import is the body whose size a caller chooses.
     """
 
     def __init__(self, app: ASGIApp, *, limiter: PlanLimiter, max_bytes: int) -> None:

@@ -215,8 +215,7 @@ weather models are also too coarse to see a pass, and no route has been compared
 
 Where the conditions come from, and what they cannot see, is on
 [`docs/weather-sources.md`](docs/weather-sources.md); [`docs/backup.md`](docs/backup.md) is the
-nightly copy and its restore. [`docs/paid-extraction.md`](docs/paid-extraction.md) is the capped
-PDF extraction path.
+nightly copy and its restore.
 
 The three design documents disagree in places. [`docs/adr/0001-v1-decisions.md`](docs/adr/0001-v1-decisions.md)
 records the call for version 1, the four answers of 2026-12-05 and what would reopen each one, and

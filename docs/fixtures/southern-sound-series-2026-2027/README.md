@@ -73,7 +73,7 @@ unaccounted for.
 **The finding:** six of the seven can be turned into coordinates from a chart, and the seventh —
 the North End committee boat — exists only on the day, so it is the case the workspace's
 "cannot be placed from the chart" path is for. The importer carries one of these points as a course
-leg (the Allen Shoal limiting mark, fixture `fixtures/intake/winter-vashon-2026.json`); the start and
+leg (the Allen Shoal limiting mark); the start and
 finish ends live in `start_line` and `finish_line`, and the crew adds them to the course as marks so
 the route has a beginning and an end.
 

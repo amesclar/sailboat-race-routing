@@ -128,30 +128,10 @@ gcloud billing budgets create \
 A project with no billing account answers `INVALID_ARGUMENT: Invalid billing account name`; one you
 cannot read there needs `roles/billing.viewer` on the account before the budget command works.
 
-**The extraction key, if the paid path is wanted.** This whole part is optional: without it the
-service plans, restores and files feedback, and `/health` reports `extraction: not configured`.
-
-**Create the secret first.** The binding below answers `404 ... Secret [...] not found` on a project
-where nobody created it, which is the failure this section used to walk into. Do not put the key in
-a command line, a file in this repository or a build argument: it reaches the process as an
-environment variable from Secret Manager, and `/health` reports only whether one is configured.
-
-```sh
-read -rs EXTRACTION_KEY
-printf '%s' "$EXTRACTION_KEY" | gcloud secrets create extraction-api-key \
-  --project=route-planner-516903 --data-file=-
-unset EXTRACTION_KEY
-
-gcloud secrets add-iam-policy-binding extraction-api-key \
-  --member=serviceAccount:planner-run@route-planner-516903.iam.gserviceaccount.com \
-  --role=roles/secretmanager.secretAccessor \
-  --project=route-planner-516903
-```
-
 **The tracker, if the feedback dialog is wanted.** The copied endpoint files its reports with four
 values in the deployment's environment: `JIRA_BASE_URL`, `JIRA_EMAIL`, `JIRA_API_TOKEN` and
-`JIRA_FEEDBACK_PROJECT`. The token is a secret like the extraction key and reaches the process the
-same way; the other three are plain settings. Until all four are present the endpoint answers `503`,
+`JIRA_FEEDBACK_PROJECT`. The token is a secret and reaches the process from Secret Manager; the
+other three are plain settings. Until all four are present the endpoint answers `503`,
 `GET /api/feedback` names what is missing, and the build stamp then stays a copyable badge rather than
 opening the dialog — the app never offers a form that cannot file.
 
@@ -222,14 +202,13 @@ gcloud run deploy planner \
   --no-cpu-throttling \
   --timeout=900 \
   --allow-unauthenticated \
-  --set-secrets=EXTRACTION_API_KEY=extraction-api-key:latest,JIRA_API_TOKEN=jira-api-token:latest \
+  --set-secrets=JIRA_API_TOKEN=jira-api-token:latest \
   --set-env-vars=JIRA_BASE_URL=https://your-instance.atlassian.net,JIRA_EMAIL=crew@example.org,JIRA_FEEDBACK_PROJECT=SCRUM,FEEDBACK_SYSTEM_FIELD=customfield_10037,FEEDBACK_SYSTEM_VALUE=10070
 ```
 
-Both secrets in that list must exist before the deploy runs, or the revision fails with a message
-naming the one it could not mount: `extraction-api-key` for the paid path, `jira-api-token` for the
-feedback dialog. Drop either from the list and its feature stays off; the rest of the service is
-unaffected.
+The secret in that list must exist before the deploy runs, or the revision fails with a message
+naming the one it could not mount: `jira-api-token` for the feedback dialog. Drop it from the list
+and the dialog stays off; the rest of the service is unaffected.
 
 Every setting on that list is a decision, not a default:
 
@@ -263,7 +242,7 @@ curl -fsS "$URL/" | head -c 200
 ```
 
 `/health` must name the commit that was built (`<version>-<sha>`), say `"conditions": "live"`,
-report the extraction key as configured or not, and name both `land_mask` and `chart` as `ready`. The page must be HTML, and `/api/v1/boats` must
+and name both `land_mask` and `chart` as `ready`. The page must be HTML, and `/api/v1/boats` must
 answer `[]` or the boats that exist.
 
 The one check that is not a `curl` is the restore: save a run, deploy the same image again (a new
@@ -416,9 +395,9 @@ whole service (`--max-instances=1`).
 
 - **One address's minute:** `PLAN_REQUESTS_PER_MINUTE` (6), counted by `WorkLimiter` on every route
   that creates work — `POST /legs/{id}/plans` and its `.pdf`, `.csv` and `/gpx` exports,
-  `POST /legs/{id}/routes` and `/routes/gpx`, `POST /legs/{id}/validation`, and
-  `POST /documents/extract`. It matches those paths rather than trusting each route to call it, so a
-  route added later is counted without anyone remembering to ask.
+  `POST /legs/{id}/routes` and `/routes/gpx`, and `POST /legs/{id}/validation`. It matches those
+  paths rather than trusting each route to call it, so a route added later is counted without
+  anyone remembering to ask.
 - **The UTC day:** `PLAN_RUNS_PER_DAY` (100) across every address and every one of those routes.
 - **What a refusal says:** both are 429s that name the setting and put the wait in `Retry-After`; an
   admitted response carries `X-RateLimit-Limit`, `X-RateLimit-Remaining`, `X-RateLimit-Reset`,
@@ -427,9 +406,8 @@ whole service (`--max-instances=1`).
   revision starts with the rows the previous one left rather than a fresh day.
 - **A course's size:** `PLAN_MAX_MARKS` (500) refuses a larger course as a 422 with its count.
 - **A body's size:** `MAX_REQUEST_BYTES` (25 MiB) refuses a POST, PUT or PATCH that declares more,
-  before the body is read. The polar import and the SI/NOR document are the two bodies a caller sizes;
-  the cap sits above the extraction route's own limits (four documents of six million base64
-  characters), so that route keeps making its own, more useful refusal rather than being pre-empted.
+  before the body is read. The polar import is the largest body a caller sizes; the cap sits far
+  above it.
 - **Chart tiles are their own counter:** the rasters the browser cannot fetch itself (CHS) are
   counted separately, at `CHART_TILE_REQUESTS_PER_MINUTE` (600) per address, because a map asks for
   dozens as it settles and that minute must not spend a crew's planning budget.

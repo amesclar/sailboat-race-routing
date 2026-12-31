@@ -135,7 +135,7 @@ rather than through it ([router.md](router.md)), so a "leave to port" in the fil
 
 **Upload GPX**, then **Marks for course** sits under **Available courses** in the planning modal, and before any boat,
 polar or race exists (SCRUM-767): the course is page state, so
-a crew imports the SI/NOR first and plans it once the race and the polar are there. It takes a
+a crew uploads the course first and plans it once the race and the polar are there. It takes a
 `.gpx` file from disk. The file's marks replace the marks on the chart; when some are already
 drawn the modal asks once — "Replace the 4 marks on the chart?" — before it does, so the choice
 arrives at the moment it matters (SCRUM-892). It then says what it read — "Read 20 marks from the route; the file's 3 track points were ignored." — and what

@@ -93,9 +93,9 @@ The register does not settle these, and this ADR does not invent them:
   side until it is known.
 - ~~The crew hostname and its TLS certificate~~ — settled by [ADR 0002](0002-cloud-run-hosting.md):
   the Cloud Run service URL is the unlisted URL, and its certificate is Google's.
-- ~~Which free-tier model the capped extraction path uses, and its monthly cap~~ — settled by
-  [SCRUM-611](https://nehes.atlassian.net/browse/SCRUM-611), which built the paid path and recorded
-  its cap in [`docs/paid-extraction.md`](../paid-extraction.md).
+- ~~Which free-tier model the capped extraction path uses, and its monthly cap~~ — the capped
+  extraction path and the SI/NOR import were removed by SCRUM-1344; courses arrive as GPX or from
+  the course form.
 - ~~The current stations along the course~~ — settled by
   [SCRUM-614](https://nehes.atlassian.net/browse/SCRUM-614), whose answer
   [`docs/weather-sources.md`](../weather-sources.md) names.

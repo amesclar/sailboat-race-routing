@@ -738,8 +738,9 @@ Built from `develop` as `0.1.8-<sha>`. Not released yet: the release that tags i
 ## Fixes
 
 - **The SI/NOR intake page no longer calls the capped API path future work** (SCRUM-686). It shipped
-  with SCRUM-611 and the page calls `/api/v1/documents/extract` today; the paths table and the
-  ticket list in `docs/si-nor-intake.md` now say so, and name the paste-in as the fallback it is.
+  with SCRUM-611 and the page called `/api/v1/documents/extract`; the paths table and the ticket
+  list now said so, and named the paste-in as the fallback it was. The path was removed by
+  SCRUM-1344.
 
 ## 0.1.7
 
