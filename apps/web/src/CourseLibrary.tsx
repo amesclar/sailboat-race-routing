@@ -25,8 +25,8 @@ function label(course: Course, units: Units): string {
   return `${marks} · ${length} · v${course.version ?? 1}${stored}`;
 }
 
-/** How many mark notes show in the compact, two-line view before +N and Show all (SCRUM-1455). */
-const INLINE_NOTES = 4;
+/** How many mark notes show in the compact, one-line view before +N and Show all (SCRUM-1455, SCRUM-1513). */
+const INLINE_NOTES = 2;
 
 /** Every mark as one inline item: its label and its note, or `no rounding` when it has none. */
 function markNote(mark: Course["marks"][number], index: number, total: number): string {
@@ -214,9 +214,9 @@ export function CourseLibrary({
                     <span className="block text-muted" data-testid={`course-source-${course.id}`}>
                       {course.source_quote?.trim() ? course.source_quote : "Placed on the map"}
                     </span>
-                    {/* The marks as one comma-separated inline list, capped at two lines'
-                        worth by default (SCRUM-1455): +N names the marks not shown yet, and
-                        Show all reveals them; Show less folds the list again. */}
+                    {/* The marks as one comma-separated inline list, capped at one line's
+                        worth by default (SCRUM-1455, SCRUM-1513): +N names the marks not shown
+                        yet, and Show all reveals them; Show less folds the list again. */}
                     {(() => {
                       const open = notesOpen === course.id;
                       const all = course.marks.map((mark, index) =>

@@ -118,7 +118,7 @@ describe("the stored-course list", () => {
     );
   });
 
-  it("caps the mark list at two lines' worth, names +N, and shows all on Show all (SCRUM-1455)", async () => {
+  it("caps the mark list at one line's worth, names +N, and shows all on Show all (SCRUM-1455, SCRUM-1513)", async () => {
     const marks = [0, 1, 2, 3, 4, 5].map((position) => ({
       id: 200 + position,
       name: `M${position + 1}`,
@@ -136,16 +136,17 @@ describe("the stored-course list", () => {
     show();
 
     const list = await screen.findByTestId("course-marks-11");
-    expect(list).toHaveTextContent(
-      "M01: start, M02: no rounding, M03: no rounding, M04: no rounding, +2",
-    );
+    expect(list).toHaveTextContent("M01: start, M02: no rounding, +4");
+    expect(list).not.toHaveTextContent("M03");
     const toggle = screen.getByRole("button", { name: "Show all" });
     expect(toggle).toHaveAttribute("aria-expanded", "false");
     fireEvent.click(toggle);
-    expect(screen.getByTestId("course-marks-11")).toHaveTextContent("M05: no rounding, M06: finish");
-    expect(screen.getByTestId("course-marks-11")).not.toHaveTextContent("+2");
+    expect(screen.getByTestId("course-marks-11")).toHaveTextContent(
+      "M03: no rounding, M04: no rounding, M05: no rounding, M06: finish",
+    );
+    expect(screen.getByTestId("course-marks-11")).not.toHaveTextContent("+4");
     fireEvent.click(screen.getByRole("button", { name: "Show less" }));
-    expect(screen.getByTestId("course-marks-11")).toHaveTextContent("+2");
+    expect(screen.getByTestId("course-marks-11")).toHaveTextContent("M01: start, M02: no rounding, +4");
   });
 
   it("lists the leg's courses newest first, with the one in use marked", async () => {
