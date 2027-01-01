@@ -368,6 +368,117 @@
      ]
     }
    ]
+  },
+  {
+   "key": "SCRUM-1506",
+   "title": "Manual test round for 0.2.8 \u2014 carried 0.2.7 keys and the 0.2.8 fixes",
+   "groups": [
+    {
+     "name": "Carried 0.2.7 keys \u2014 Map screen, Plan Setup, Route check and Plan Results",
+     "items": [
+      {
+       "key": "SCRUM-1455",
+       "priority": "High",
+       "why": "Plan Setup course rows are compact and no course has provenance or a confirmation gate"
+      },
+      {
+       "key": "SCRUM-1464",
+       "priority": "High",
+       "why": "Route check reads the plan hour and the time bar moves to the plan start"
+      },
+      {
+       "key": "SCRUM-1421",
+       "priority": "High",
+       "why": "finding rows name Mark, WP or Leg and Move waypoint acts on each"
+      },
+      {
+       "key": "SCRUM-1418",
+       "priority": "High",
+       "why": "the planner draws waypoints along the track and keeps marks as constraints"
+      },
+      {
+       "key": "SCRUM-1423",
+       "priority": "High",
+       "why": "red triangles, green squares, line marks, waypoint circles and the chart key"
+      },
+      {
+       "key": "SCRUM-1422",
+       "priority": "High",
+       "why": "track click, waypoint drag and right click, Delete and Convert to Mark, dialogs above the drawer, Replan and the mark move alert"
+      },
+      {
+       "key": "SCRUM-1430",
+       "priority": "Medium",
+       "why": "a new waypoint takes the next free WPnn and keeps its id"
+      },
+      {
+       "key": "SCRUM-1419",
+       "priority": "High",
+       "why": "baseline and alternate plans, the message and warning, and unknown depth as a warning row"
+      },
+      {
+       "key": "SCRUM-1424",
+       "priority": "Medium",
+       "why": "GPX, CSV and print show marks, waypoints and the alternate warning"
+      },
+      {
+       "key": "SCRUM-1456",
+       "priority": "Medium",
+       "why": "Plan Results width, grip and close limits, with SCRUM-1499 and SCRUM-1501 folded in"
+      },
+      {
+       "key": "SCRUM-1098",
+       "priority": "Medium",
+       "why": "the off-sheet warning and Show all marks sit beside print (SCRUM-1463)"
+      }
+     ]
+    },
+    {
+     "name": "Carried unchanged keys",
+     "items": [
+      {
+       "key": "SCRUM-1103",
+       "priority": "High",
+       "why": "the wind is read along the leg"
+      },
+      {
+       "key": "SCRUM-1106",
+       "priority": "Medium",
+       "why": "the wind model and its data date on the plan"
+      },
+      {
+       "key": "SCRUM-1111",
+       "priority": "Low",
+       "why": "./dev down -v removes the store"
+      },
+      {
+       "key": "SCRUM-1091",
+       "priority": "Medium",
+       "why": "the footer and Feedback copy the same triage block"
+      }
+     ]
+    },
+    {
+     "name": "New 0.2.8 keys \u2014 agreed 1 January 2027",
+     "items": [
+      {
+       "key": "SCRUM-1491",
+       "priority": "High",
+       "why": "GPX upload and download pulldowns: types, checks, messages and file names (key A, SCRUM-1509)"
+      },
+      {
+       "key": "SCRUM-1493",
+       "priority": "High",
+       "why": "top bar controls and hover text, weather grid, footer facts, rounding arcs and place search (key B, SCRUM-1510)"
+      },
+      {
+       "key": "SCRUM-1500",
+       "priority": "High",
+       "why": "Plan Results rows, legend, saved plans, model note and drawer layout (key C, SCRUM-1511)"
+      }
+     ]
+    }
+   ]
   }
  ]
 }
