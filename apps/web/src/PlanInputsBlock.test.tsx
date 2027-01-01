@@ -22,6 +22,11 @@ const INPUTS = freshPlanInputs({
   modelLabel: null,
   timeZone: "America/Los_Angeles",
   conditionsNote: null,
+  draftM: 2.13,
+  classTable: "J/120 class table",
+  sails: ["Main", "Genoa 1"],
+  sailChangeSeconds: 90,
+  tackGybeSeconds: 15,
 });
 
 describe("PlanInputsBlock", () => {
@@ -44,11 +49,17 @@ describe("PlanInputsBlock", () => {
     expect(list).toHaveTextContent("This plan was made with");
     for (const label of [
       "Boat",
+      "Hull",
+      "Draft",
+      "Class table",
+      "Sails on board",
       "Polar table",
       "Course",
       "Start",
       "Weather model",
       "Sail-change margin",
+      "Crew sail-change time",
+      "Tack/gybe time",
       "Wind, current, waves",
     ]) {
       expect(within(list).getByText(label)).toBeInTheDocument();
@@ -99,6 +110,10 @@ describe("PlanInputsBlock", () => {
         "This plan was made with",
         "Boat: J/120 - Generic",
         "  hull J/120",
+        "Hull: J/120",
+        "Draft: 2.13 m",
+        "Class table: J/120 class table",
+        "Sails on board: Main, Genoa 1",
         "Polar table: J/120 generic · generic polar",
         "  Source: class seed",
         "Course: Day one · 3 marks",
@@ -106,6 +121,8 @@ describe("PlanInputsBlock", () => {
         "  America/Los_Angeles",
         "Weather model: Automatic (HRRR, then GFS)",
         "Sail-change margin: 2%",
+        "Crew sail-change time: 90 s",
+        "Tack/gybe time: 15 s",
         "Wind, current, waves: no source recorded for this plan.",
       ]);
     } finally {

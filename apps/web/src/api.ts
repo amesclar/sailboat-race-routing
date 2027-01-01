@@ -415,7 +415,14 @@ export type SavedPlanInputs = {
   }[];
   request: PlanRequest;
   pins: {
-    boat: { name: string };
+    boat: {
+      name: string;
+      /** The hull, its draft, its class table name and its sails (SCRUM-1484). */
+      type?: string | null;
+      draft_m?: number | null;
+      class_table?: string | null;
+      sails?: string[] | null;
+    };
     polars: { name: string; source: string; confidence: Confidence };
     course: { version: number };
   };

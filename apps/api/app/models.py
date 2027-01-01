@@ -499,6 +499,8 @@ def snapshot(
             "version": boat.version,
             "boat_type_id": boat.boat_type_id,
             "type": hull.name if hull is not None else boat.type,
+            # The hull's own table name, for the Show inputs rows (SCRUM-1484).
+            "class_table": hull.polar_name if hull is not None else None,
             "loa_m": None if hull is None else hull.loa_m,
             "beam_m": None if hull is None else hull.beam_m,
             "draft_m": None if hull is None else hull.draft_m,

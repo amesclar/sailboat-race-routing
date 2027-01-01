@@ -508,7 +508,47 @@ describe("RunPage", () => {
     expect(list).toHaveTextContent("Automatic (HRRR, then GFS)");
     expect(list).toHaveTextContent("Sail-change margin");
     expect(list).toHaveTextContent("2%");
+    expect(list).toHaveTextContent("Crew sail-change time");
+    expect(list).toHaveTextContent("Tack/gybe time");
     expect(list).not.toHaveTextContent("Route along the water");
+  });
+
+  it("shows the boat performance values, sails and crew times of a fresh plan (SCRUM-1484)", async () => {
+    const boat = {
+      id: 1,
+      name: "J/120 - Generic",
+      type: "J/120",
+      boat_type_id: 12,
+      sails: [{ name: "Main" }, { name: "Genoa 1" }],
+      sail_change_penalty_seconds: 60,
+      tack_gybe_penalty_seconds: 15,
+    };
+    const hull = {
+      id: 12,
+      name: "J/120",
+      loa_m: 12.09,
+      beam_m: 3.65,
+      draft_m: 2.13,
+      polar_set_id: 7,
+      polar_name: "J/120 class table",
+      source: "class seed",
+    };
+    mockApi((method, url, body) => {
+      if (url === "/api/v1/boats") return { body: [boat] };
+      if (url === "/api/v1/boat-types") return { body: [hull] };
+      return ROUTES(method, url, body);
+    });
+    render(<RunPage planningOpen drawerOpen />);
+
+    await drawAndPlan();
+
+    fireEvent.click(screen.getByTestId("plan-inputs-toggle"));
+    const list = screen.getByTestId("plan-inputs-list");
+    expect(list).toHaveTextContent("J/120 class table");
+    expect(list).toHaveTextContent("2.13 m");
+    expect(list).toHaveTextContent("Main, Genoa 1");
+    expect(list).toHaveTextContent("60 s");
+    expect(list).toHaveTextContent("15 s");
   });
 
   it("shows an opened saved plan's own inputs, not the page's (SCRUM-1262)", async () => {

@@ -138,6 +138,11 @@ def test_the_inputs_snapshot_names_what_the_numbers_came_from(client: TestClient
     inputs = saved["inputs"]
     assert inputs["pins"]["boat"]["name"] == "Margaret II"
     assert inputs["pins"]["boat"]["version"] == 1
+    # The boat performance values and sails are frozen with the plan (SCRUM-1484).
+    assert inputs["pins"]["boat"]["type"] == "J/120"
+    assert inputs["pins"]["boat"]["draft_m"] == 2.13
+    assert inputs["pins"]["boat"]["class_table"] == "J/120 class table"
+    assert inputs["pins"]["boat"]["sails"] == [sail["name"] for sail in rig["boat"]["sails"]]
     assert inputs["pins"]["polars"]["name"] == rig["polars"]["name"]
     assert "kind" not in inputs["pins"]["course"]
     assert [mark["name"] for mark in inputs["marks"]] == ["Start", "Peapod Rocks"]

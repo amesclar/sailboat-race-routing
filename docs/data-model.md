@@ -95,8 +95,10 @@ What each aggregate holds:
   model, with no screen arrow.
 - **Saved plan** — the results (the schedule: per-leg wind, current, boat and ground speed, sail,
   times, warnings, sail changes, routed track points, gaps and totals; the planner's waypoints; and
-  the baseline and alternate depth plans) plus the frozen inputs (boat, polar table, course, start,
-  conditions, source, margin, step and hard waypoints). A saved plan made before SCRUM-1465 may keep a stored route flag; the request ignores it. Tacks and gybes are not stored
+  the baseline and alternate depth plans) plus the frozen inputs (boat, hull, draft, class table,
+  sails on board, crew times, polar table, course, start, conditions, source, margin, step and hard
+  waypoints; the boat performance values and crew times were added by SCRUM-1484). A saved plan
+  made before SCRUM-1465 may keep a stored route flag; the request ignores it. Tacks and gybes are not stored
   as events: the plan works at leg level.
 
 The screens:
@@ -105,9 +107,11 @@ The screens:
   it plans with. It creates the race, sets the leg's start, selects or imports a course, and does
   not save a plan: the plan it asks for is shown in Plan Results, and saved there. It reads the
   recorded chart data for the depth notice under the readiness bar.
-- **Plan Results** shows the plan and the inputs it was made with (boat and hull, polar table with
-  confidence and source, course with kind, version and mark count, start date and time with the
-  time zone, weather model, sail-change margin and conditions source; SCRUM-1262; the route flag is removed by SCRUM-1465),
+- **Plan Results** shows the plan and the inputs it was made with (boat and hull, the hull's draft
+  and class table, the sails on board, polar table with confidence and source, course with kind,
+  version and mark count, start date and time with the time zone, weather model, sail-change
+  margin, crew sail-change time, tack/gybe time and conditions source; SCRUM-1262, SCRUM-1484; the
+  route flag is removed by SCRUM-1465),
   saves it as a saved plan, lists, opens, renames and deletes the leg's saved plans, and starts
   the exports and the print. A fresh plan reads the request it posted and the picks that made it;
   an opened saved plan reads its frozen inputs only. The opened Show inputs block has a Copy plan
