@@ -1,9 +1,9 @@
 {
   "comment": "The manual-round freeze record (SCRUM-1058, SCRUM-1413). An open round freezes its testing branch (branch) at the commit the code was frozen at, while develop stays open for code. round, version, commit, branch and opened are set at the round open; round is null when the cut clears it; branch stays named for the release tag; round_closed is true when the owner closes the master test ticket before the cut (status: round closed, freeze until cut). ./dev reset follows branch while round is open, or develop when round is null, and prints branch, checkout: and served:.",
-  "round": null,
-  "version": null,
-  "commit": null,
-  "branch": "testing/0.2.7",
-  "opened": null,
+  "round": "SCRUM-1506",
+  "version": "0.2.7",
+  "commit": "a4458aa",
+  "branch": "testing/0.2.8",
+  "opened": "2026-12-31",
   "round_closed": false
 }
