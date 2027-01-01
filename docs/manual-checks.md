@@ -3892,7 +3892,9 @@ case is not moved here because it is old; it is moved because a machine can now 
 
 **Covered so far**, one spec each in `apps/web/e2e/`: SCRUM-679 the settings dialog closes from
 inside it, SCRUM-680 the version reaches the clipboard, SCRUM-735 the zoom level follows the buttons,
-SCRUM-738 a forecast step moves the hour, SCRUM-907 a chart whose tiles fail keeps its sentence. The
+SCRUM-738 a forecast step moves the hour, SCRUM-907 a chart whose tiles fail keeps its sentence, and
+SCRUM-1363 a boat type takes an existing polar table and a table's speeds can be replaced
+(`polar-tables.spec.ts`, SCRUM-1478). The
 steps those sections hold are still there until each spec has run green in a round; then the section
 keeps only the eye check.
 
