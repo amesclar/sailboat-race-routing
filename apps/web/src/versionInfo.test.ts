@@ -53,6 +53,26 @@ describe("versionBlock", () => {
     ]);
   });
 
+  it("appends the full plan inputs text when a plan is on screen (SCRUM-1516)", () => {
+    const withInputs = versionBlock("0.2.6-abc1234", {
+      ...FACTS,
+      planInputsText: "This plan was made with\nBoat: J/120 - Margaret II\n  hull J/120\nWind, current, waves: HRRR 3 km, fetched 10:00",
+    });
+    expect(withInputs.split("\n").slice(-4)).toEqual([
+      "This plan was made with",
+      "Boat: J/120 - Margaret II",
+      "  hull J/120",
+      "Wind, current, waves: HRRR 3 km, fetched 10:00",
+    ]);
+    expect(withInputs).toContain("Plan inputs: start 2026-11-07T10:00:00.000Z");
+  });
+
+  it("leaves the block as it was when no plan inputs text is passed (SCRUM-1516)", () => {
+    const plain = versionBlock("0.2.6-abc1234", FACTS);
+    expect(versionBlock("0.2.6-abc1234", { ...FACTS, planInputsText: null })).toBe(plain);
+    expect(versionBlock("0.2.6-abc1234", { ...FACTS, planInputsText: "  " })).toBe(plain);
+  });
+
   it("names a saved plan by its id", () => {
     expect(versionBlock("0.2.6-abc1234", { ...FACTS, plan: 42 })).toContain(
       "State: race Puget Sound race · leg Day one · plan 42 · course",

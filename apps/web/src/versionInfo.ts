@@ -76,12 +76,15 @@ export type TriageFacts = {
   course?: CourseFacts | null;
   boat?: BoatFacts | null;
   planInputs?: PlanInputFacts | null;
+  /** The full plan inputs text from the Show inputs block, when a plan is on screen (SCRUM-1516). */
+  planInputsText?: string | null;
   chart?: ChartFacts | null;
 };
 
 /** What the run page reports to the shell for the block: the race, course, boat and plan facts. */
 export type RunFacts = Pick<TriageFacts, "race" | "leg" | "plan" | "course" | "boat"> & {
   planInputs?: Pick<PlanInputFacts, "start" | "model" | "margin"> | null;
+  planInputsText?: string | null;
 };
 
 /** The chart's camera, in the chart's own units: degrees and zoom. */
@@ -186,7 +189,7 @@ export function versionBlock(stamp: string, facts: TriageFacts): string {
     0,
     MAX_USER_AGENT_LENGTH,
   );
-  return [
+  const lines = [
     `${APP_NAME} v${stamp}`,
     `Page: ${url || UNKNOWN}`,
     `Viewport: ${facts.viewport ?? viewportReport()}`,
@@ -196,7 +199,13 @@ export function versionBlock(stamp: string, facts: TriageFacts): string {
     boatLine(facts.boat),
     planInputsLine(facts.planInputs),
     chartLine(facts.chart),
-  ].join("\n");
+  ];
+  // A plan on screen brings its full inputs along, in the words the Show inputs block uses
+  // (SCRUM-1516); with no plan the block is as it was.
+  if (facts.planInputsText !== null && facts.planInputsText !== undefined && facts.planInputsText.trim() !== "") {
+    lines.push(facts.planInputsText);
+  }
+  return lines.join("\n");
 }
 
 /** Put `text` on the clipboard through a control the page adds for the length of the call. */

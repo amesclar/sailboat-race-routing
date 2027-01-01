@@ -6,9 +6,10 @@
 // The component renders what its builder gives it and nothing else: an opened saved plan reads
 // its saved inputs, a fresh plan was captured when it came back (planInputs.ts).
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
-import type { PlanInputs } from "./planInputs";
+import { type PlanInputs, planInputsText } from "./planInputs";
+import { copyVersionBlock } from "./versionInfo";
 
 export function PlanInputsBlock({
   inputs,
@@ -21,6 +22,29 @@ export function PlanInputsBlock({
   legName?: string | null;
 }) {
   const [open, setOpen] = useState(false);
+  const [copied, setCopied] = useState<"idle" | "done" | "failed">("idle");
+  const copiedTimer = useRef<number | null>(null);
+  useEffect(
+    () => () => {
+      if (copiedTimer.current !== null) {
+        window.clearTimeout(copiedTimer.current);
+      }
+    },
+    [],
+  );
+  // Copies the opened block as plain text, the same words the block shows (SCRUM-1516).
+  const copyInputs = () => {
+    void copyVersionBlock(planInputsText(inputs)).then((ok) => {
+      setCopied(ok ? "done" : "failed");
+      if (copiedTimer.current !== null) {
+        window.clearTimeout(copiedTimer.current);
+      }
+      copiedTimer.current = window.setTimeout(() => {
+        copiedTimer.current = null;
+        setCopied("idle");
+      }, 4000);
+    });
+  };
   const context = [raceName, legName]
     .map((part) => (part ?? "").trim())
     .filter((part) => part !== "")
@@ -70,6 +94,23 @@ export function PlanInputsBlock({
             This plan is based on user entered data that has not been validated and should not be
             used for navigation.
           </p>
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              className="cursor-pointer rounded-[0.4rem] border border-hairline bg-transparent px-2 py-[0.3rem] text-[0.75rem] text-muted hover:border-accent hover:text-accent"
+              data-testid="plan-inputs-copy"
+              onClick={copyInputs}
+            >
+              Copy plan inputs
+            </button>
+            {copied === "idle" ? null : (
+              <span role="status" aria-live="polite" className="text-[0.75rem] text-muted">
+                {copied === "done"
+                  ? "Plan inputs copied to clipboard"
+                  : "nothing was copied: the clipboard is blocked"}
+              </span>
+            )}
+          </div>
         </div>
       ) : null}
     </div>

@@ -35,7 +35,7 @@ import {
   chartPrintable,
 } from "./chartSources";
 import { type ModelFacts, liveModelFacts, savedModelFacts } from "./modelFacts";
-import { type PlanInputs, freshPlanInputs } from "./planInputs";
+import { type PlanInputs, freshPlanInputs, planInputsText } from "./planInputs";
 import { PlanBar } from "./PlanBar";
 import { PlanningBody } from "./PlanningBody";
 import { PlanningModal } from "./PlanningModal";
@@ -563,6 +563,8 @@ export function RunPage({
           margin: plannedWith.change_margin,
         }
       : null,
+    planInputsText:
+      plan !== null && planState.planInputs !== null ? planInputsText(planState.planInputs) : null,
   };
   useEffect(() => {
     onTriage(triage);

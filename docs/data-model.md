@@ -110,7 +110,8 @@ The screens:
   time zone, weather model, sail-change margin and conditions source; SCRUM-1262; the route flag is removed by SCRUM-1465),
   saves it as a saved plan, lists, opens, renames and deletes the leg's saved plans, and starts
   the exports and the print. A fresh plan reads the request it posted and the picks that made it;
-  an opened saved plan reads its frozen inputs only.
+  an opened saved plan reads its frozen inputs only. The opened Show inputs block has a Copy plan
+  inputs button at its bottom that copies the heading and rows as plain text (SCRUM-1516).
 - **Map** draws the chart base from the tile services (NOAA WMS, CHS tiles through the API proxy,
   Open Waters Seamap style, Esri and Google satellite; Google through the session route), with the
   Seamarks and Depth (CHS NONNA) overlays. It draws the live chart conditions readout and the
@@ -127,7 +128,9 @@ The screens:
 - **Print** reads a saved plan and captures the live chart canvas into the printed picture. It
   writes nothing.
 - **Feedback** sends a report (text, screenshot, build and window lines) to the feedback tool. It
-  reads no race or boat data.
+  reads no race or boat data. When a plan is on screen, its version copy block and the report
+  carry the full plan inputs text from the Show inputs block, silently with the comment
+  (SCRUM-1516).
 - **Settings** keeps the crew's display preferences (units, bearings) in the browser, not in the
   database. The bearings choice changes how a direction reads on the chart readout and in the
   schedule, on screen and on paper; it changes no stored or computed value (SCRUM-1272).

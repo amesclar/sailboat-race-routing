@@ -7,6 +7,7 @@ import {
   type PlanInputs,
   freshPlanInputs,
   marginText,
+  planInputsText,
   savedPlanInputs,
   startText,
 } from "./planInputs";
@@ -179,5 +180,20 @@ describe("the plan inputs", () => {
     expect(startText("2026-11-07T15:00:00Z", "Not/AZone")).toMatch(/^Sat 7 Nov 2026/);
     expect(startText("not a date", "UTC")).toBe("not a date");
     expect(startText(null, "UTC")).toBe(NOT_RECORDED);
+  });
+
+  it("writes the block as plain text for the clipboard and a report (SCRUM-1516)", () => {
+    const text = planInputsText({
+      kind: "fresh",
+      heading: "This plan was made with",
+      summary: "J/120 - Generic",
+      rows: [
+        { label: "Boat", value: "J/120 - Generic", detail: "hull J/120" },
+        { label: "Course", value: "Day one · 3 marks" },
+      ],
+    });
+    expect(text).toBe(
+      "This plan was made with\nBoat: J/120 - Generic\n  hull J/120\nCourse: Day one · 3 marks",
+    );
   });
 });
