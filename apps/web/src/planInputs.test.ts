@@ -37,6 +37,12 @@ const SAVED: SavedPlanInputs = {
     retrieved_at: "2026-11-06T21:00:00Z",
   },
   change_margin: 0.075,
+  tuning: {
+    adjustment_factor: 1.0,
+    change_margin: 0.075,
+    sail_change_penalty_seconds: 60,
+    tack_gybe_penalty_seconds: 15,
+  },
   step_seconds: 5,
   time_zone: "America/Los_Angeles",
   course_name: "Day one",
@@ -48,7 +54,13 @@ const SAVED: SavedPlanInputs = {
   ],
   request: { ...REQUEST, model: "ncep_gfs_seamless" },
   pins: {
-    boat: { name: "Margaret II" },
+    boat: {
+      name: "Margaret II",
+      type: "J/120",
+      draft_m: 2.13,
+      class_table: "J/120 class table",
+      sails: ["Main", "Genoa 1"],
+    },
     polars: { name: "ORC certificate", source: "ORC", confidence: "measured" },
     course: { version: 4 },
   },
@@ -69,6 +81,13 @@ describe("the plan inputs", () => {
     expect(row(inputs, "Start").detail).toBe("America/Los_Angeles");
     expect(row(inputs, "Weather model").value).toBe("ncep_gfs_seamless");
     expect(row(inputs, "Sail-change margin").value).toBe("7.5%");
+    // The boat performance values, sails on board and crew times come from the snapshot (SCRUM-1484).
+    expect(row(inputs, "Hull").value).toBe("J/120");
+    expect(row(inputs, "Draft").value).toBe("2.13 m");
+    expect(row(inputs, "Class table").value).toBe("J/120 class table");
+    expect(row(inputs, "Sails on board").value).toBe("Main, Genoa 1");
+    expect(row(inputs, "Crew sail-change time").value).toBe("60 s");
+    expect(row(inputs, "Tack/gybe time").value).toBe("15 s");
     expect(inputs.rows.map((entry) => entry.label)).not.toContain("Route");
     expect(row(inputs, "Wind, current, waves").value).toBe("NOAA HRRR (forecast)");
   });
@@ -88,6 +107,11 @@ describe("the plan inputs", () => {
       courseVersion: 3,
       timeZone: "America/Los_Angeles",
       conditionsNote: "NOAA HRRR (forecast, 3 km), retrieved 2026-11-06T21:00:00Z",
+      draftM: 2.13,
+      classTable: "J/120 class table",
+      sails: ["Main", "Genoa 1"],
+      sailChangeSeconds: 90,
+      tackGybeSeconds: 15,
     });
 
     expect(inputs.kind).toBe("fresh");
@@ -102,6 +126,12 @@ describe("the plan inputs", () => {
     expect(row(inputs, "Start").value).toMatch(/Sat 7 Nov 2026 07:00/);
     expect(row(inputs, "Weather model").value).toBe("NOAA GFS (0.11°) via Open-Meteo");
     expect(row(inputs, "Sail-change margin").value).toBe("2%");
+    expect(row(inputs, "Hull").value).toBe("J/120");
+    expect(row(inputs, "Draft").value).toBe("2.13 m");
+    expect(row(inputs, "Class table").value).toBe("J/120 class table");
+    expect(row(inputs, "Sails on board").value).toBe("Main, Genoa 1");
+    expect(row(inputs, "Crew sail-change time").value).toBe("90 s");
+    expect(row(inputs, "Tack/gybe time").value).toBe("15 s");
     expect(inputs.rows.map((entry) => entry.label)).not.toContain("Route");
     expect(row(inputs, "Wind, current, waves").value).toContain("NOAA HRRR");
   });
@@ -134,6 +164,7 @@ describe("the plan inputs", () => {
       request: { ...REQUEST, starts_at: "" },
       conditions_source: null,
       time_zone: "",
+      tuning: undefined,
       pins: {
         boat: { name: "Margaret II" },
         polars: { name: "ORC certificate", source: "", confidence: "estimated" },
@@ -143,6 +174,13 @@ describe("the plan inputs", () => {
     const inputs = savedPlanInputs(old);
 
     expect(row(inputs, "Start").value).toBe(NOT_RECORDED);
+    // A plan saved before these fields existed reads Not recorded (SCRUM-1484).
+    expect(row(inputs, "Hull").value).toBe(NOT_RECORDED);
+    expect(row(inputs, "Draft").value).toBe(NOT_RECORDED);
+    expect(row(inputs, "Class table").value).toBe(NOT_RECORDED);
+    expect(row(inputs, "Sails on board").value).toBe(NOT_RECORDED);
+    expect(row(inputs, "Crew sail-change time").value).toBe(NOT_RECORDED);
+    expect(row(inputs, "Tack/gybe time").value).toBe(NOT_RECORDED);
     expect(row(inputs, "Start").detail).toBeUndefined();
     expect(row(inputs, "Polar table").value).toBe("ORC certificate · estimate polar");
     expect(row(inputs, "Polar table").detail).toBe("Source: source not given");

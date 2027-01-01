@@ -49,6 +49,13 @@ export type FreshPlanInputs = {
   timeZone: string | null;
   /** The fetched conditions sentence; null when the page has none yet. */
   conditionsNote: string | null;
+  /** The hull's draft in metres, its class table name and the sails on board (SCRUM-1484). */
+  draftM?: number | null;
+  classTable?: string | null;
+  sails?: string[] | null;
+  /** The boat's crew times in seconds (SCRUM-1484). */
+  sailChangeSeconds?: number | null;
+  tackGybeSeconds?: number | null;
 };
 
 /**
@@ -114,11 +121,37 @@ function polarDetail(source: string | null | undefined, importedAt?: string | nu
   return `Source: ${sourceNote(source)}${loadedNote(importedAt ?? undefined)}`;
 }
 
+/** A length in metres as the rows read it: `2.13 m`, or Not recorded when absent. */
+function metresText(metres: number | null | undefined): string {
+  if (metres === null || metres === undefined || !Number.isFinite(metres)) {
+    return NOT_RECORDED;
+  }
+  return `${String(Math.round(metres * 100) / 100)} m`;
+}
+
+/** A crew time in seconds as the rows read it: `90 s`, or Not recorded when absent. */
+function secondsText(seconds: number | null | undefined): string {
+  if (seconds === null || seconds === undefined || !Number.isFinite(seconds)) {
+    return NOT_RECORDED;
+  }
+  return `${String(seconds)} s`;
+}
+
+/** The sails on board as one line, or Not recorded when the snapshot carries none. */
+function sailsText(sails: string[] | null | undefined): string {
+  const names = (sails ?? []).map((sail) => sail.trim()).filter((sail) => sail !== "");
+  return names.length === 0 ? NOT_RECORDED : names.join(", ");
+}
+
 function assemble({
   kind,
   heading,
   boatName,
   boatDetail,
+  hull,
+  draftM,
+  classTable,
+  sails,
   polarName,
   polarConfidence,
   polarSourceLine,
@@ -129,12 +162,18 @@ function assemble({
   timeZone,
   model,
   margin,
+  sailChangeSeconds,
+  tackGybeSeconds,
   conditionsLine,
 }: {
   kind: PlanInputs["kind"];
   heading: string;
   boatName: string | null | undefined;
   boatDetail: string | null;
+  hull: string | null | undefined;
+  draftM: number | null | undefined;
+  classTable: string | null | undefined;
+  sails: string[] | null | undefined;
   polarName: string | null | undefined;
   polarConfidence: Confidence | null;
   polarSourceLine: string;
@@ -145,6 +184,8 @@ function assemble({
   timeZone: string | null | undefined;
   model: string;
   margin: string;
+  sailChangeSeconds: number | null | undefined;
+  tackGybeSeconds: number | null | undefined;
   conditionsLine: string;
 }): PlanInputs {
   const boat = textOr(boatName);
@@ -166,6 +207,10 @@ function assemble({
       value: boat,
       ...(boatDetail === null || boatDetail === "" ? {} : { detail: boatDetail }),
     },
+    { label: "Hull", value: textOr(hull) },
+    { label: "Draft", value: metresText(draftM) },
+    { label: "Class table", value: textOr(classTable) },
+    { label: "Sails on board", value: sailsText(sails) },
     {
       label: "Polar table",
       value: confidence === null ? polar : `${polar} · ${confidence} polar`,
@@ -175,6 +220,8 @@ function assemble({
     { label: "Start", value: start, ...(startDetail === undefined ? {} : { detail: startDetail }) },
     { label: "Weather model", value: model },
     { label: "Sail-change margin", value: margin },
+    { label: "Crew sail-change time", value: secondsText(sailChangeSeconds) },
+    { label: "Tack/gybe time", value: secondsText(tackGybeSeconds) },
     { label: "Wind, current, waves", value: conditionsLine },
   ];
   const modelText = model === AUTOMATIC_MODEL ? "automatic model" : model;
@@ -208,6 +255,10 @@ export function savedPlanInputs(inputs: SavedPlanInputs): PlanInputs {
     heading: "This saved plan was made with",
     boatName: pins?.boat?.name,
     boatDetail: (inputs.boat_dimensions ?? "").trim() || null,
+    hull: pins?.boat?.type,
+    draftM: pins?.boat?.draft_m,
+    classTable: pins?.boat?.class_table,
+    sails: pins?.boat?.sails,
     polarName: pins?.polars?.name,
     polarConfidence: pins?.polars?.confidence ?? null,
     polarSourceLine: polarDetail(pins?.polars?.source),
@@ -218,6 +269,8 @@ export function savedPlanInputs(inputs: SavedPlanInputs): PlanInputs {
     timeZone: inputs.time_zone,
     model: model === "" ? AUTOMATIC_MODEL : model,
     margin: marginText(inputs.change_margin),
+    sailChangeSeconds: inputs.tuning?.sail_change_penalty_seconds,
+    tackGybeSeconds: inputs.tuning?.tack_gybe_penalty_seconds,
     conditionsLine:
       source === null || source === undefined
         ? "no source recorded for this plan."
@@ -234,6 +287,10 @@ export function freshPlanInputs(fresh: FreshPlanInputs): PlanInputs {
     heading: "This plan was made with",
     boatName: fresh.boatName,
     boatDetail: boatHull === "" ? null : `hull ${boatHull}`,
+    hull: fresh.hull,
+    draftM: fresh.draftM,
+    classTable: fresh.classTable,
+    sails: fresh.sails,
     polarName: fresh.polarName,
     polarConfidence: fresh.polarConfidence,
     polarSourceLine: polarDetail(fresh.polarSource, fresh.polarImportedAt),
@@ -249,6 +306,8 @@ export function freshPlanInputs(fresh: FreshPlanInputs): PlanInputs {
           ? modelId
           : (fresh.modelLabel as string),
     margin: marginText(fresh.request.change_margin),
+    sailChangeSeconds: fresh.sailChangeSeconds,
+    tackGybeSeconds: fresh.tackGybeSeconds,
     conditionsLine:
       fresh.conditionsNote === null || fresh.conditionsNote.trim() === ""
         ? "no source recorded for this plan."

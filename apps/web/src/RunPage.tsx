@@ -338,12 +338,20 @@ export function RunPage({
   // later page value can show under an old plan.
   const freshInputs = (request: PlanRequest, made: Plan): PlanInputs => {
     const model = conditions.models.find((candidate) => candidate.id === request.model);
+    // The boat type carries the hull's draft and class table name (SCRUM-1484).
+    const hullType =
+      boats.boatTypes.find((candidate) => candidate.id === boats.chosenBoat?.boat_type_id) ?? null;
     return freshPlanInputs({
       request,
       marks: made.legs.length + 1,
       legName: leg?.name ?? null,
       boatName: boats.chosenBoat?.name ?? null,
       hull: boats.chosenBoat?.type ?? null,
+      draftM: hullType?.draft_m ?? null,
+      classTable: hullType?.polar_name ?? null,
+      sails: boats.chosenBoat?.sails?.map((sail) => sail.name) ?? null,
+      sailChangeSeconds: boats.chosenBoat?.sail_change_penalty_seconds ?? null,
+      tackGybeSeconds: boats.chosenBoat?.tack_gybe_penalty_seconds ?? null,
       polarName: boats.polar?.name ?? null,
       polarSource: boats.polar?.source ?? null,
       polarConfidence: boats.polar?.confidence ?? null,
