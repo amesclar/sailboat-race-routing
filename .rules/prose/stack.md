@@ -59,7 +59,8 @@ reads as version 1 with adjustment 1.00 and penalties 0/0. `BoatProfile.boat_typ
 key to `boat_types.id`: `hull_for` reads the link, never a name match, and dimensions live on the
 boat type only. `apps/api/app/upgrade.py` adds the columns and backfills the link on every boot.
 The adjustment factor scales the polar once in `app/evaluate.py` and once in `app/route_course.py`
-through `PolarTable.scaled`; the crew sail-change time enters the mid-leg ETA check in `SailAlong`,
+through `PolarTable.scaled`; the crew sail-change time enters the mid-leg ETA check in `SailAlong`
+(`app/leg_walk.py`),
 and the tack/gybe time is charged by the router on each turn that crosses the wind's axis
 (SCRUM-1207; planning model version 4).
 
@@ -83,7 +84,9 @@ as they were.
 
 `app/evaluate.py` turns a given track into a schedule: a wind and current series in (or one vector
 when nothing was fetched), sampled at each leg's start, a leg-by-leg schedule out
-(`POST /v1/legs/<leg>/plans`). Each leg carries the direction the wind blew from and the set and
+(`POST /v1/legs/<leg>/plans`). The plan loop and the plan models live in `app/evaluate.py`, the
+crossover table and the sail choice in `app/sail_rules.py`, and the step-by-step leg walk in
+`app/leg_walk.py` (SCRUM-1515). Each leg carries the direction the wind blew from and the set and
 drift of the current it was walked on, so the JSON, the screen and the sheet show what moved that
 leg rather than only the gun reading. Each leg resolves the current **along its
 bearing only** — the track is given, so cross-track set has nothing steering against it — and TWA is

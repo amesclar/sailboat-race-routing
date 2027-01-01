@@ -21,7 +21,7 @@ and it settles three things later work has to live with:
 from __future__ import annotations
 
 import math
-from collections.abc import Callable, Sequence
+from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
 from typing import Protocol
@@ -35,6 +35,17 @@ from app.depth_mask import DepthGrid
 from app.exports import waypoint_labels
 from app.geo import distance_nm
 from app.land_mask import LandGrid
+from app.leg_walk import (
+    LegWalk as LegWalk,
+)
+from app.leg_walk import (
+    SailAlong as SailAlong,
+)
+from app.leg_walk import (
+    _walk_seconds,
+    _walk_series,
+    _water_refusal,
+)
 from app.manoeuvres import Manoeuvre
 from app.plan_waypoints import (
     HardWaypoint,
@@ -45,6 +56,45 @@ from app.plan_waypoints import (
     Waypoint as Waypoint,
 )
 from app.polars import PolarTable
+from app.sail_rules import (
+    DEFAULT_RULES as DEFAULT_RULES,
+)
+from app.sail_rules import (
+    MAIN_SAIL as MAIN_SAIL,
+)
+from app.sail_rules import (
+    SailRule as SailRule,
+)
+from app.sail_rules import (
+    called_for_sail as called_for_sail,
+)
+from app.sail_rules import (
+    carried_rules as carried_rules,
+)
+from app.sail_rules import (
+    choose_sail as choose_sail,
+)
+from app.sail_rules import (
+    default_rules_for as default_rules_for,
+)
+from app.sail_rules import (
+    headsail_for as headsail_for,
+)
+from app.sail_rules import (
+    nearest_sail as nearest_sail,
+)
+from app.sail_rules import (
+    preferred_sail as preferred_sail,
+)
+from app.sail_rules import (
+    rules_for_inventory as rules_for_inventory,
+)
+from app.sail_rules import (
+    sail_plan as sail_plan,
+)
+from app.sail_rules import (
+    sail_warnings as sail_warnings,
+)
 
 # A sail change must earn its place by this much speed factor — about 0.16 kt at 8 kt of boatspeed.
 CHANGE_MARGIN = 0.02
@@ -55,17 +105,6 @@ DEFAULT_STEP_SECONDS = 5.0
 
 # About a metre: two marks closer than this are the same mark entered twice, not a leg to sail.
 MIN_LEG_NM = 0.0005
-
-# The water under a leg is read this often: about 18 m, finer than the walk's own step at any speed
-# a keelboat makes, so a headland or a shoal narrower than that is the only thing it can miss.
-WATER_CHECK_NM = 0.01
-# A mark may sit on the shoreline, and the land grid's own cell is about 0.54 nm wide, so the water
-# this close to either mark is not the leg's to judge. The route check makes the same allowance: it
-# never samples a start mark (SCRUM-1107).
-MARK_CLEAR_NM = 0.6
-# A long leg costs a lookup per step, so the count is capped: past this the check is coarser rather
-# than the plan slower. Six hundred miles still reads every two hundred metres.
-MAX_WATER_CHECKS = 5_000
 
 LatLon = tuple[float, float]
 
@@ -126,72 +165,6 @@ class ConditionsAt(Protocol):
     def covers(self, moment: datetime) -> bool:
         """Whether the moment is inside the series rather than held at its nearest end."""
         ...
-
-
-@dataclass(frozen=True)
-class SailRule:
-    """One band of the crossover table: which sail to carry, and what it does to the polar speed.
-
-    The bands are inclusive at both ends and the table is read in order, so where two rules touch —
-    a leg at exactly 120° — the first one in the table wins. `factor` scales the polar's boatspeed:
-    a kite that adds a knot on a reach carries a factor above one, a pinching jib below.
-    """
-
-    sail: str
-    twa_min: float
-    twa_max: float
-    tws_min: float
-    tws_max: float
-    factor: float
-
-    def __post_init__(self) -> None:
-        """Refuse a band that cannot match, or a factor that would not scale a speed."""
-        if not self.sail:
-            raise ValueError("a crossover rule needs a sail")
-        for name, value in (
-            ("TWA minimum", self.twa_min),
-            ("TWA maximum", self.twa_max),
-            ("TWS minimum", self.tws_min),
-            ("TWS maximum", self.tws_max),
-            ("factor", self.factor),
-        ):
-            if not math.isfinite(value):
-                raise ValueError(f"the {name} of {self.sail} is not a finite number")
-        if not 0 <= self.twa_min <= self.twa_max <= 180:
-            raise ValueError(
-                f"{self.sail}: TWA band {self.twa_min}–{self.twa_max} is not inside 0–180°"
-            )
-        if not 0 <= self.tws_min <= self.tws_max:
-            raise ValueError(f"{self.sail}: TWS band {self.tws_min}–{self.tws_max} is not ordered")
-        if self.factor <= 0:
-            raise ValueError(f"{self.sail}: factor {self.factor} must be positive")
-
-    def covers(self, twa_deg: float, tws_knots: float) -> bool:
-        """Whether this rule's bands include the given angle and wind speed."""
-        return self.twa_min <= twa_deg <= self.twa_max and self.tws_min <= tws_knots <= self.tws_max
-
-
-# The name the inventory gives the main; a leg's plan reads 'Main + Genoa 1' from it (SCRUM-867).
-MAIN_SAIL = "Mainsail"
-
-# A starting crossover table for the J/120's inventory. It is not fitted to anything: the factors
-# are the order sails usually beat each other in — a light kite carries the biggest gain on a run,
-# a heavy one the smallest. Every name here is a sail the class carries, because a plan must never
-# recommend a sail the boat does not have (SCRUM-632). The 0–52° band names the main in this table
-# because the table is about the class; `default_rules_for` relabels it to the largest headsail the
-# boat actually carries, since a crew flies a headsail with the main upwind (SCRUM-867). The "this
-# leg needs a tack" warning comes from the evaluator's upwind-edge check, not from a sail's name.
-DEFAULT_RULES: tuple[SailRule, ...] = (
-    SailRule("Mainsail", 0.0, 52.0, 0.0, 60.0, 0.98),
-    SailRule("Genoa 4", 52.0, 65.0, 0.0, 60.0, 0.97),
-    SailRule("Genoa 3", 65.0, 80.0, 0.0, 60.0, 1.00),
-    SailRule("Genoa 2", 80.0, 100.0, 0.0, 18.0, 1.00),
-    SailRule("Genoa 3", 80.0, 100.0, 18.0, 60.0, 1.00),
-    SailRule("Genoa 1", 100.0, 120.0, 0.0, 60.0, 1.00),
-    SailRule("Spinnaker light", 120.0, 180.0, 0.0, 14.0, 1.06),
-    SailRule("Spinnaker medium", 120.0, 180.0, 14.0, 20.0, 1.04),
-    SailRule("Spinnaker heavy", 120.0, 180.0, 20.0, 60.0, 1.02),
-)
 
 
 @dataclass(frozen=True)
@@ -329,131 +302,6 @@ class Plan:
     waypoints: tuple[Waypoint, ...] = ()
     # The depth plans (SCRUM-1420): T1 carries the baseline; T3 (SCRUM-1419) adds the alternate.
     depth_plans: DepthPlans = DepthPlans()
-
-
-def _quoted(names: Sequence[str]) -> str:
-    """Render sail names for a message: `'Genoa 1', 'Kite'`."""
-    return ", ".join(f"'{name}'" for name in names)
-
-
-def carried_rules(
-    rules: Sequence[SailRule], inventory: Sequence[str] | None
-) -> tuple[SailRule, ...]:
-    """The table's rules naming a sail the boat carries, in the table's order (SCRUM-976).
-
-    Empty when the boat's inventory names none of the table's sails, which is a boat whose locker
-    the table cannot describe: the plan still has to sail, so the caller flies the table's own
-    choice and says the sail is not on board rather than refusing the route.
-    """
-    if inventory is None:
-        return tuple(rules)
-    carried = {name.strip().casefold() for name in inventory if name.strip()}
-    return tuple(rule for rule in rules if rule.sail.strip().casefold() in carried)
-
-
-def _band_gap(rule: SailRule, tws_knots: float) -> float:
-    """How far a sail's wind band is from this wind: 0 inside it, the distance in knots outside."""
-    if rule.tws_min <= tws_knots <= rule.tws_max:
-        return 0.0
-    return min(abs(tws_knots - rule.tws_min), abs(tws_knots - rule.tws_max))
-
-
-def rules_for_inventory(
-    rules: Sequence[SailRule],
-    sails: Sequence[str],
-    *,
-    require_all: bool = False,
-) -> tuple[SailRule, ...]:
-    """The rules that apply to a boat's inventory, or a refusal naming what it does not carry.
-
-    `require_all` refuses a table that names a sail the boat lacks. Since SCRUM-976 no plan
-    refuses for a missing sail: the plan flies the nearest sail the boat carries and says so, so
-    the routes that plan for a boat do not ask for this refusal. The function stays for the
-    callers that describe why a table does not fit a boat, such as the import preview.
-
-    The starting table is a statement about the class, so `default_rules_for` keeps it whole and
-    lets the evaluator choose among the sails the boat carries (SCRUM-976).
-
-    Names are compared after trimming and casefolding: a crew types `Genoa 3` and a certificate
-    says `GENOA 3`, and neither spelling should decide whether a boat can plan. Only names are
-    compared; a code zero listed as a spinnaker is a different sail to this function.
-    """
-    inventory = tuple(name.strip() for name in sails if name.strip())
-    if not inventory:
-        raise ValueError("the boat carries no sails, so no crossover rule can apply")
-    carried = {name.casefold() for name in inventory}
-    kept: list[SailRule] = []
-    missing: list[str] = []
-    for rule in rules:
-        if rule.sail.strip().casefold() in carried:
-            kept.append(rule)
-        elif rule.sail not in missing:
-            missing.append(rule.sail)
-    if missing and (require_all or not kept):
-        raise ValueError(
-            f"the crossover table names {_quoted(missing)}, which the boat does not carry; "
-            f"its inventory is {', '.join(inventory)}"
-        )
-    return tuple(kept)
-
-
-def sail_plan(sail: str) -> str:
-    """The plan a sail's name stands for: `Main + Genoa 1`, or the main alone (SCRUM-867).
-
-    The main is up on every leg, so the schedule displays it rather than repeating it as a rule.
-    One string, written once here, so the screen, the CSV, the GPX and both PDF tables cannot
-    disagree about what a leg flies.
-    """
-    name = sail.strip()
-    if name.casefold() == MAIN_SAIL.casefold() or name.casefold() == "main":
-        return "Main"
-    return f"Main + {name}"
-
-
-def headsail_for(rules: Sequence[SailRule]) -> str | None:
-    """The largest headsail in a table: the one whose band starts farthest aft (SCRUM-867).
-
-    Standard numbering makes sail 1 the biggest, and the table already orders the headsails by the
-    angle their band starts at, so "largest" needs no new data. A kite is not a headsail: a run's
-    plan names it as `Main + Spinnaker light` from its own band, and it must never be carried
-    upwind. Bands that reach 180° are the kites and mark where the headsails stop, so the largest
-    headsail is the one whose band starts latest below that line — the smallest headsail's, if the
-    boat carries just one.
-    """
-    kites = [rule.twa_min for rule in rules if rule.twa_max >= 180.0]
-    upwind_limit = min(kites) if kites else math.inf
-    heads = [
-        rule
-        for rule in rules
-        if rule.sail.strip().casefold() != MAIN_SAIL.casefold() and rule.twa_min < upwind_limit
-    ]
-    return max(heads, key=lambda rule: rule.twa_min).sail if heads else None
-
-
-def default_rules_for(sails: Sequence[str]) -> tuple[SailRule, ...]:
-    """The whole class table, each leg naming the main with what the boat flies (SCRUM-976).
-
-    The table is not trimmed to the boat's sails any more. Trimming it left a boat with no heavy
-    kite with no rule above 20 kt on a run, so the plan refused a leg the crew could still sail —
-    slowly, and knowing it. The table stays whole, the evaluator flies the nearest sail the boat
-    carries, and the leg says which sail the conditions called for and which one it flew.
-
-    The class table's 0–52° band names the main alone because it is a table about the class. A boat
-    the crew named its sails for gets the band relabelled to the largest headsail it carries, so an
-    upwind leg reads `Main + Genoa 1`; a boat carrying no headsail keeps the main alone there.
-    """
-    if not any(name.strip() for name in sails):
-        # A boat with no sails at all is not a sail the table lacks: there is nothing to fly.
-        raise ValueError("the boat carries no sails, so no crossover rule can apply")
-    headsail = headsail_for(carried_rules(DEFAULT_RULES, sails))
-    if headsail is None:
-        return DEFAULT_RULES
-    return tuple(
-        replace(rule, sail=headsail)
-        if rule.sail.strip().casefold() == MAIN_SAIL.casefold()
-        else rule
-        for rule in DEFAULT_RULES
-    )
 
 
 def bearing_deg(start: LatLon, end: LatLon) -> float:
@@ -818,353 +666,3 @@ def round_to_second(moment: datetime) -> datetime:
     make the route and the schedule it belongs to disagree about the same mark.
     """
     return (moment + timedelta(microseconds=500_000)).replace(microsecond=0)
-
-
-def nearest_sail(rules: Sequence[SailRule], twa_deg: float, tws_knots: float) -> SailRule | None:
-    """The rule closest to these conditions when none covers them (SCRUM-976).
-
-    A boat that carries none of the rules covering the conditions still sails: the nearest one
-    is the best the locker can say, and the leg warns that the wind is past that sail's range.
-    The angle is respected first — a kite is never carried upwind — then the wind band.
-    """
-    if not rules:
-        return None
-    same_angle = [rule for rule in rules if rule.twa_min <= twa_deg <= rule.twa_max]
-    pool = same_angle or list(rules)
-    return min(pool, key=lambda rule: (_band_gap(rule, tws_knots), -rule.factor))
-
-
-def called_for_sail(rules: Sequence[SailRule], twa_deg: float, tws_knots: float) -> SailRule | None:
-    """The sail the conditions call for: the best rule whose band holds them (SCRUM-976)."""
-    covering = [rule for rule in rules if rule.covers(twa_deg, tws_knots)]
-    return max(covering, key=lambda rule: rule.factor) if covering else None
-
-
-def sail_warnings(
-    index: int,
-    from_name: str,
-    to_name: str,
-    chosen: SailRule,
-    called_for: SailRule | None,
-    tws_knots: float,
-    inventory: Sequence[str] | None,
-) -> tuple[str, ...]:
-    """What the leg says when it flies a sail the boat lacks, or one past its design (SCRUM-976).
-
-    Two sentences, each about a different risk. The first names both sails when the conditions
-    called for one the boat does not carry, so a crew reads why the leg is slower than the class
-    table's best. The second says the wind is past the sail's own band, which is the risk the
-    crew accepted when it asked for a plan its inventory does not cover (SCRUM-976).
-    """
-    where = f"leg {index} ({from_name} -> {to_name}):"
-    sentences: list[str] = []
-    carried = None if inventory is None else {name.strip().casefold() for name in inventory}
-    if carried is not None:
-        if called_for is not None and called_for.sail.casefold() not in carried:
-            # The conditions asked for a sail the boat lacks. The leg names both when it flies
-            # another one, and names the missing sail alone when it is all the boat can sail.
-            if called_for.sail.casefold() != chosen.sail.casefold():
-                sentences.append(
-                    f"{where} this leg flies {chosen.sail} instead of {called_for.sail}, "
-                    "which is not in the boat's inventory"
-                )
-            else:
-                sentences.append(
-                    f"{where} this leg flies {chosen.sail}, which is not in the boat's inventory"
-                )
-        elif chosen.sail.casefold() not in carried:
-            sentences.append(
-                f"{where} this leg flies {chosen.sail}, which is not in the boat's inventory"
-            )
-    if tws_knots > chosen.tws_max:
-        sentences.append(
-            f"{where} the wind is {tws_knots:.0f} kt, past the {chosen.tws_max:g} kt design "
-            f"range of {chosen.sail}"
-        )
-    return tuple(sentences)
-
-
-def preferred_sail(
-    rules: Sequence[SailRule],
-    twa_deg: float,
-    tws_knots: float,
-    inventory: Sequence[str] | None = None,
-) -> SailRule | None:
-    """The sail the conditions call for among the ones the boat carries, or None if none covers.
-
-    Shared by the leg's own choice and by the step-by-step walk (SCRUM-1104), so a leg's start and
-    a mid-leg step cannot disagree about which sail is best for the same wind.
-    """
-    covering = [rule for rule in rules if rule.covers(twa_deg, tws_knots)]
-    if not covering:
-        return None
-    on_board = carried_rules(rules, inventory)
-    usable = [rule for rule in covering if rule in on_board]
-    if usable:
-        return max(usable, key=lambda rule: rule.factor)
-    return nearest_sail(on_board, twa_deg, tws_knots) or max(covering, key=lambda rule: rule.factor)
-
-
-def choose_sail(
-    rules: Sequence[SailRule],
-    twa_deg: float,
-    tws_knots: float,
-    in_force: SailRule | None,
-    change_margin: float,
-    leg: int,
-    inventory: Sequence[str] | None = None,
-) -> SailRule:
-    """The sail for one leg, keeping the one in force unless a better one earns the change.
-
-    Public because the router chooses a sail per leg as well (SCRUM-644): one table and one
-    change penalty, so a routed leg and a fixed-track leg cannot name different sails for the
-    same wind.
-
-    With `inventory`, only the sails the boat carries are chosen (SCRUM-976). A leg the boat has
-    no sail for takes the nearest one it does carry rather than refusing the plan; a boat whose
-    inventory names none of the table's sails keeps the table's own choice, and its leg warns.
-    """
-    covering = [rule for rule in rules if rule.covers(twa_deg, tws_knots)]
-    if not covering:
-        raise ValueError(
-            f"leg {leg}: no crossover rule covers {twa_deg:.1f}° TWA in {tws_knots:.1f} kn, "
-            "so the leg has no sail"
-        )
-    best = preferred_sail(rules, twa_deg, tws_knots, inventory)
-    if best is None:  # pragma: no cover - the covering list above is empty in that case
-        raise ValueError(f"leg {leg}: no crossover rule covers the conditions")
-    if in_force is None:
-        return best
-    current = next((rule for rule in covering if rule.sail == in_force.sail), None)
-    if current is None:
-        # The sail in force is outside its own band here; carrying it would be a mistake, so the
-        # margin does not apply — there is nothing to compare it with.
-        return best
-    return best if best.factor > current.factor + change_margin else current
-
-
-@dataclass(frozen=True)
-class LegWalk:
-    """One leg walked step by step: how long it took, what the boat read at its end, where the
-    series ran out under it, and the sails it chose on the way (SCRUM-1103, SCRUM-1104)."""
-
-    seconds: float
-    end: Conditions
-    short_at: datetime | None
-    # The sail in force when the leg ends, the changes made after it started — each with the rule,
-    # the seconds since the leg's start and the miles along it — and the first change the margin
-    # refused, if one was refused.
-    sail: SailRule | None = None
-    changes: tuple[tuple[SailRule, float, float], ...] = ()
-    suppressed: tuple[SailRule, SailRule, float, float] | None = None
-
-
-def _ground_speed_for(
-    reading: Conditions, leg_bearing: float, polar: PolarTable, factor: float
-) -> float:
-    """The speed made good on this heading with one reading: the polar, the sail and the drift."""
-    twa = abs(((leg_bearing - reading.wind_from_deg + 180.0) % 360.0) - 180.0)
-    boat_speed, _ = polar.speed(twa, reading.wind_knots)
-    along = reading.current_drift_knots * math.cos(
-        math.radians(reading.current_set_deg - leg_bearing)
-    )
-    return boat_speed * factor + along
-
-
-class SailAlong:
-    """The sail one leg flies, re-chosen at every step of the walk (SCRUM-1104).
-
-    ADR 0005, use case 2: the sail is assessed along the leg, not once at its start, and changes
-    when the next one beats the one in force by more than the change margin. The margin is the
-    change penalty, so a sail that is a hundredth of a knot faster than the one up does not come
-    down; a change the margin refused is remembered, with the gain and the place, so the plan can
-    say it happened.
-
-    One table lookup per step is the whole cost: the crossover table is nine bands and the polar is
-    already being read there, so a finer walk does not spend a second search.
-    """
-
-    def __init__(
-        self,
-        leg_bearing: float,
-        polar: PolarTable,
-        rules: Sequence[SailRule],
-        in_force: SailRule,
-        change_margin: float,
-        leg: int,
-        start_moment: datetime,
-        inventory: Sequence[str] | None = None,
-        leg_nm: float = 0.0,
-        sail_change_penalty_seconds: int = 0,
-    ) -> None:
-        self.start_moment = start_moment
-        self.leg_bearing = leg_bearing
-        self.polar = polar
-        self.rules = rules
-        self.in_force = in_force
-        self.change_margin = change_margin
-        self.leg = leg
-        self.inventory = inventory
-        self.leg_nm = leg_nm
-        self.sail_change_penalty_seconds = sail_change_penalty_seconds
-        self.changes: list[tuple[SailRule, float, float]] = []
-        self.suppressed: tuple[SailRule, SailRule, float, float] | None = None
-
-    def speed(self, reading: Conditions, moment: datetime, covered_nm: float) -> float:
-        """The speed made good here, after choosing the sail this reading earns."""
-        twa = abs(((self.leg_bearing - reading.wind_from_deg + 180.0) % 360.0) - 180.0)
-        candidate = preferred_sail(self.rules, twa, reading.wind_knots, self.inventory)
-        if candidate is not None and candidate.sail != self.in_force.sail:
-            covering = [rule for rule in self.rules if rule.covers(twa, reading.wind_knots)]
-            current = next((rule for rule in covering if rule.sail == self.in_force.sail), None)
-            # A sail outside its own band is not worth keeping whatever the margin says, because
-            # there is nothing to compare it with; that is the leg's starting choice too.
-            if current is None or self._earns_change(current, candidate, reading, covered_nm):
-                self.in_force = candidate
-                self.changes.append(
-                    (candidate, (moment - self.start_moment).total_seconds(), covered_nm)
-                )
-            elif candidate.factor > current.factor and self.suppressed is None:
-                self.suppressed = (
-                    candidate,
-                    current,
-                    candidate.factor - current.factor,
-                    covered_nm,
-                )
-        return _ground_speed_for(reading, self.leg_bearing, self.polar, self.in_force.factor)
-
-    def _earns_change(
-        self,
-        current: SailRule,
-        candidate: SailRule,
-        reading: Conditions,
-        covered_nm: float,
-    ) -> bool:
-        """Whether a change beats the margin and still pays after the crew's sail-change time.
-
-        The crew's sail-change time (SCRUM-1206) is charged once per change: the rest of the leg at
-        the candidate's speed plus the penalty must beat the rest of the leg at the current sail's
-        speed. A zero penalty leaves the margin alone, which is the check the plan always ran.
-        """
-        if not candidate.factor > current.factor + self.change_margin:
-            return False
-        if self.sail_change_penalty_seconds <= 0 or self.leg_nm <= 0:
-            return True
-        remaining = max(0.0, self.leg_nm - covered_nm)
-        now = _ground_speed_for(reading, self.leg_bearing, self.polar, current.factor)
-        after = _ground_speed_for(reading, self.leg_bearing, self.polar, candidate.factor)
-        # The candidate is the faster sail, so it never makes less good than the current one: when
-        # the current sail cannot get there at all, any change is worth making.
-        if now <= 0:
-            return True
-        seconds_now = remaining / now * 3600.0
-        seconds_after = remaining / after * 3600.0 + self.sail_change_penalty_seconds
-        return seconds_after < seconds_now
-
-
-def _walk_series(
-    leg_nm: float,
-    series: ConditionsAt,
-    started_at: datetime,
-    step_seconds: float,
-    speed_for: Callable[[Conditions, datetime, float], float],
-) -> LegWalk:
-    """Advance along a leg in steps, reading the series at the boat's own place and time each step.
-
-    A forecast is not one reading (SCRUM-1103): the boat's moment decides which hours hold it, and
-    the series interpolates between the two either side — speed linearly, direction the short way
-    round the compass — so a leg longer than a model hour is sailed on the wind that was there.
-    The space question is answered with the nearest cell the series has, which for a posted point
-    series is the one place it was fetched at.
-
-    `speed_for` answers with the speed the boat makes on the reading it is given, and may choose a
-    new sail as it goes (SCRUM-1104). `short_at` is the first moment the boat is past the series.
-    Nothing is stood in as a zero there: the series holds its nearest hour, and the leg says the
-    forecast is short.
-    """
-    covered = 0.0
-    elapsed = 0.0
-    moment = started_at
-    reading = series.at(moment)
-    short_at: datetime | None = None
-    while covered < leg_nm:
-        speed = speed_for(reading, moment, covered)
-        if not math.isfinite(speed) or speed <= 0:
-            raise ValueError(
-                f"the leg cannot be made good: {speed:.2f} kn over the ground where the boat is"
-            )
-        advance = min(speed * step_seconds / 3600.0, leg_nm - covered)
-        covered += advance
-        elapsed += advance / speed * 3600.0
-        moment = started_at + timedelta(seconds=elapsed)
-        reading = series.at(moment)
-        if short_at is None and not series.covers(moment):
-            short_at = moment
-    return LegWalk(seconds=elapsed, end=reading, short_at=short_at)
-
-
-def _water_refusal(
-    land: LandGrid | None,
-    depth: DepthGrid | None,
-    start: LatLon,
-    end: LatLon,
-    leg_nm: float,
-    *,
-    strict: bool = False,
-) -> str | None:
-    """The first point of the leg the boat cannot sail over, or `None` for open water (SCRUM-1107).
-
-    The two grids are the ones the route check reads, and the water close to either mark is not
-    judged: a mark the course states may sit at the shoreline, and the leg is read between them.
-    Water a grid does not cover is not a refusal — the depth recording has boxes, and outside them
-    there is no answer to give, which is not the same as a shoal.
-    """
-    if land is None and depth is None:
-        return None
-    steps = min(MAX_WATER_CHECKS, max(1, math.ceil(leg_nm / WATER_CHECK_NM)))
-    needed = None if depth is None else depth.required_m
-    clear = min(MARK_CLEAR_NM, leg_nm / 3)
-    for step in range(1, steps):
-        share = step / steps
-        # The marks' own water is left out, so a start on a rock is not a leg over land.
-        if share * leg_nm < clear or (1 - share) * leg_nm < clear:
-            continue
-        latitude = start[0] + (end[0] - start[0]) * share
-        longitude = start[1] + (end[1] - start[1]) * share
-        if land is not None and land.is_land(latitude, longitude):
-            return (
-                f"the track crosses land at {latitude:.4f}, {longitude:.4f}, "
-                f"where the {land.source} calls it shore"
-            )
-        if depth is not None and needed is not None:
-            covered = depth.covers(latitude, longitude)
-            found = depth.shallow(latitude, longitude) if covered else None
-            if covered and found is not None and found < needed:
-                return (
-                    f"the water is {found:.1f} m deep at {latitude:.4f}, {longitude:.4f}, "
-                    f"shallower than the {needed:.1f} m this boat needs"
-                )
-            # The baseline plan uses known-depth water only (SCRUM-1419): outside every box, or
-            # inside one with no depth area, is unknown depth and not a clear leg.
-            if strict and (not covered or found is None):
-                return (
-                    f"the depth recording has no data at {latitude:.4f}, {longitude:.4f}, "
-                    "so the baseline plan does not use this leg"
-                )
-    return None
-
-
-def _walk_seconds(leg_nm: float, ground_speed_knots: float, step_seconds: float) -> float:
-    """Advance along a leg in fixed steps and return how long it took, in seconds.
-
-    The last step is shortened to land exactly on the mark, so a leg never overshoots its arrival
-    the way a plain `while remaining > 0` loop does.
-    """
-    step_nm = ground_speed_knots * step_seconds / 3600.0
-    covered = 0.0
-    elapsed = 0.0
-    while covered < leg_nm:
-        advance = min(step_nm, leg_nm - covered)
-        covered += advance
-        elapsed += advance / ground_speed_knots * 3600.0
-    return elapsed
