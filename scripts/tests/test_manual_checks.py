@@ -539,12 +539,13 @@ class TheSetupAndState(unittest.TestCase):
         self.assertEqual(len(said), 1)
         self.assertIn("ghost-set is not a set in the manifest", said[0])
 
-    def test_the_page_states_the_load_in_step_rule(self) -> None:
-        # SCRUM-1076: a load sits in the step that uses the data, not in System setup.
+    def test_the_page_states_the_two_setup_blocks_rule(self) -> None:
+        # SCRUM-1076: the stack sits in System setup, the set the section uses sits in Data.
         page = PAGE.read_text(encoding="utf-8")
-        self.assertIn("**A step that needs data loads it.**", page)
-        rule = page.split("**A step that needs data loads it.**", 1)[1].split("\n\n", 1)[0]
-        self.assertIn("carries no `./dev data load` command", rule)
+        self.assertIn("**Two blocks in a setup: stack, then data.**", page)
+        rule = page.split("**Two blocks in a setup: stack, then data.**", 1)[1].split("\n\n", 1)[0]
+        self.assertIn("**Data for load**", rule)
+        self.assertIn("runs its own `./dev data load <id>`", rule)
         self.assertIn("SCRUM-1076", rule)
 
     def test_no_setup_line_names_a_path(self) -> None:
