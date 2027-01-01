@@ -118,7 +118,11 @@ fold it back (the pattern SCRUM-1218 sets for Race). More than one section may b
 Race when there is no race; then Available courses when there is no course; then Boat and polar
 when there is no boat or polar set; then Start when there is no start time. The rest are folded.
 Pressing a missing tick in the pinned bar opens its section. An open form keeps its section open
-while the crew works in it.
+while the crew works in it. Opening a folded section scrolls it to the top of the modal's scroll
+body, so its header and first fields show, and moves the focus to its first enterable field (Start:
+the Start date field). Close puts the focus back on the folded row's **Change** button. The section
+open on arrival, and the modal as it opens, do no scroll and no focus move beyond the modal's own
+focus on its heading (SCRUM-1512).
 
 **Conditions sit inside Start.** The forecast model and its detail line, the start date and time,
 the model line and the Tide and waves preview are in Start; the Route along the water toggle is removed (SCRUM-1465),

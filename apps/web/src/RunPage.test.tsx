@@ -2880,6 +2880,46 @@ describe("Plan Setup folds (SCRUM-1364)", () => {
     expect(screen.getByTestId("section-courses")).toHaveAttribute("data-open", "true");
   });
 
+  it("scrolls an opened section into view and moves focus to its first field (SCRUM-1512)", async () => {
+    mockApi(ROUTES);
+    render(<RunPage planningOpen drawerOpen />);
+
+    // The section open on arrival does not take the focus; the modal heading keeps it.
+    expect(await screen.findByTestId("section-courses")).toHaveAttribute("data-open", "true");
+    expect(screen.getByTestId("planning-heading")).toHaveFocus();
+
+    // The tick opens Boat and polar with the focus on the boat field, not on a button.
+    fireEvent.click(screen.getByTestId("open-boat"));
+    expect(screen.getByTestId("section-boat")).toHaveAttribute("data-open", "true");
+    expect(screen.getByRole("combobox", { name: "Boat" })).toHaveFocus();
+
+    // Close folds the section and puts the focus on its Change button.
+    fireEvent.click(screen.getByTestId("section-boat-close"));
+    expect(screen.getByTestId("section-boat")).toHaveAttribute("data-open", "false");
+    expect(screen.getByTestId("section-boat-change")).toHaveFocus();
+
+    // Start is opened with Boat and polar open above it: the focus goes to the Start date field
+    // (not the Forecast model list that comes before it) and the header scrolls into view.
+    fireEvent.click(screen.getByTestId("open-boat"));
+    const body = screen.getByTestId("planning-body");
+    body.scrollTop = 120;
+    vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (
+      this: Element,
+    ) {
+      const start = screen.getByTestId("section-start");
+      const top = this === start || start.contains(this) ? 420 : 60;
+      return { top, bottom: top + 40, left: 0, right: 0, width: 0, height: 40, x: 0, y: top, toJSON: () => ({}) } as DOMRect;
+    });
+    fireEvent.click(screen.getByTestId("section-start-change"));
+    const start = screen.getByTestId("section-start");
+    expect(within(start).getByLabelText("Start date")).toHaveFocus();
+    expect(within(start).getByTestId("forecast-model")).not.toHaveFocus();
+    expect(body.scrollTop).toBe(480);
+
+    fireEvent.click(screen.getByTestId("section-start-close"));
+    expect(screen.getByTestId("section-start-change")).toHaveFocus();
+  });
+
   it("keeps conditions in Start without the route toggle, and folds to No start time set", async () => {
     mockApi(ROUTES);
     render(<RunPage planningOpen drawerOpen />);
