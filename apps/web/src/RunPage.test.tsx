@@ -1464,8 +1464,11 @@ describe("RunPage", () => {
     fireEvent.click(screen.getByRole("button", { name: /plan the route/i }));
 
     const status = await screen.findByTestId("plan-busy");
-    expect(status).toHaveTextContent(/^Planning the route…$/);
+    expect(status).toHaveTextContent(/^Planning the route…\.\.\.$/);
     expect(status).toHaveAttribute("role", "status");
+    const dots = within(status).getByTestId("plan-busy-dots");
+    expect(dots).toHaveTextContent(/^\.\.\.$/);
+    expect(dots).toHaveAttribute("aria-hidden", "true");
     expect(screen.getByTestId("plan-leg")).toBeDisabled();
     expect(onPlanned).not.toHaveBeenCalled();
     expect(screen.queryByTestId("schedule")).not.toBeInTheDocument();
@@ -1509,10 +1512,12 @@ describe("RunPage", () => {
     await drawSampleCourse();
     fireEvent.click(screen.getByRole("button", { name: /plan the route/i }));
     expect(await screen.findByTestId("plan-busy")).toBeInTheDocument();
+    expect(screen.getByTestId("plan-busy-dots")).toHaveAttribute("aria-hidden", "true");
 
     act(() => release());
     expect(await screen.findByRole("alert")).toHaveTextContent(/the plan was refused/i);
     expect(screen.queryByTestId("plan-busy")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("plan-busy-dots")).not.toBeInTheDocument();
     expect(screen.queryByTestId("schedule")).not.toBeInTheDocument();
   });
 

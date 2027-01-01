@@ -138,6 +138,14 @@ export function PlanBar({
           data-testid="plan-busy"
         >
           Planning the route…
+          {/* The dots move while the plan runs, one after the other (SCRUM-1502). A screen
+              reader hears the message once: the dots are hidden from it. The index stylesheet
+              stops their motion when the system asks for reduced motion. */}
+          <span aria-hidden="true" data-testid="plan-busy-dots">
+            <span className="animate-plan-dot">.</span>
+            <span className="animate-plan-dot [animation-delay:200ms]">.</span>
+            <span className="animate-plan-dot [animation-delay:400ms]">.</span>
+          </span>
         </p>
       ) : null}
       {!busy && !raceMissing && missing.length > 0 ? (

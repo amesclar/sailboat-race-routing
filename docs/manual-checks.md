@@ -4787,7 +4787,7 @@ Not repeated here: clicking the track line, the mark and waypoint dialogs, conve
 
 1. **The status shows while the plan runs.**
    **Action:** Import `san-juan-offshore.gpx` with **Upload GPX**, then **Marks for course** (answer **Replace them** if asked). In DevTools, throttle the network to **Slow 3G**, then press **Plan the route**.
-   **Expected:** the bar shows `Planning the route…` beside the plan controls, announced as a status message; the **Plan the route** button is disabled; Plan Setup stays open while the request waits.
+   **Expected:** the bar shows `Planning the route…` beside the plan controls, announced as a status message; three dots move one after the other after the text while the plan runs, and the dots do not change the message; with the system reduce-motion setting on, the dots stay still; the **Plan the route** button is disabled; Plan Setup stays open while the request waits.
 2. **Success clears the status and opens the schedule.**
    **Action:** Return the network to normal and press **Plan the route**; if the request was blocked, remove the block in DevTools and press **Plan the route** again.
    **Expected:** `Planning the route…` disappears, Plan Setup closes and the schedule opens in the Plan Results drawer for the new plan; the **Plan the route** button is enabled again for the next run.

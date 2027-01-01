@@ -34,6 +34,21 @@
   --color-dark-800: #161b22;
   --color-dark-700: #21262d;
   --color-dark-600: #30363d;
+
+  /* The busy dots of the plan status fade in one after the other (SCRUM-1502). */
+  --animate-plan-dot: plan-dot 1.2s ease-in-out infinite;
+
+  @keyframes plan-dot {
+    0%,
+    60%,
+    100% {
+      opacity: 0.25;
+    }
+
+    30% {
+      opacity: 1;
+    }
+  }
 }
 
 /* The element defaults, and only those: everything a component looks like is a utility on it. Nothing
@@ -104,5 +119,14 @@
 @page {
   size: letter portrait;
   margin: 12mm;
+}
+
+/* With reduced motion on, the plan status dots stay still (SCRUM-1502). Unlayered, so it wins
+   over the animation utility. */
+@media (prefers-reduced-motion: reduce) {
+  .animate-plan-dot {
+    animation: none;
+    opacity: 1;
+  }
 }
 
