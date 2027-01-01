@@ -190,6 +190,7 @@ export function FeedbackLayer({
   enabled,
   build,
   stampClass,
+  planInputs = null,
   copied,
   onCopy,
   onClose,
@@ -200,6 +201,8 @@ export function FeedbackLayer({
   enabled: boolean;
   build: string;
   stampClass: string;
+  /** The full plan inputs text, when a plan is on screen (SCRUM-1516); goes with the report. */
+  planInputs?: string | null;
   /** The shared acknowledgement the footer's copy button also shows (SCRUM-1091). */
   copied: Copied;
   onCopy: () => void;
@@ -227,6 +230,7 @@ export function FeedbackLayer({
             timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
             useragent: navigator.userAgent.slice(0, 200),
             viewport: viewportReport(),
+            ...(planInputs === null || planInputs.trim() === "" ? {} : { plan_inputs: planInputs }),
           }}
         />
       ) : (

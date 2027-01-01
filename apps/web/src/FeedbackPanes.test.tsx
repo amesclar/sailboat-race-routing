@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import { FeedbackFiled, FeedbackLayer, FeedbackUnavailable } from "./FeedbackPanes";
@@ -83,6 +83,61 @@ describe("FeedbackPanes", () => {
 
     expect(screen.getByLabelText("What happened? You can paste a screenshot here").tagName).toBe("TEXTAREA");
     expect(screen.queryByText("You can also paste a screenshot.")).toBeNull();
+  });
+
+  it("carries the plan inputs in the report extra fields when a plan is on screen (SCRUM-1516)", async () => {
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (String(input) === "/api/feedback" && (init?.method ?? "GET") === "POST") {
+        return {
+          ok: true,
+          status: 201,
+          json: async () => ({ issue_key: "SCRUM-1", issue_url: "https://example.test/SCRUM-1" }),
+        } as Response;
+      }
+      return { ok: true, status: 200, json: async () => ({ enabled: true, missing: [] }) } as Response;
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    try {
+      render(
+        <FeedbackLayer
+          open
+          filed={false}
+          enabled
+          {...layer}
+          planInputs={"This plan was made with\nBoat: J/120 - Generic\n  hull J/120"}
+        />,
+      );
+      fireEvent.change(screen.getByRole("textbox", { name: /subject/i }), {
+        target: { value: "The plan is wrong" },
+      });
+      fireEvent.change(screen.getByRole("textbox", { name: /what happened/i }), {
+        target: { value: "A comment." },
+      });
+      fireEvent.click(screen.getByRole("button", { name: /^send$/i }));
+
+      await waitFor(() =>
+        expect(
+          fetchMock.mock.calls.some(
+            ([input, init]) =>
+              String(input) === "/api/feedback" && (init as RequestInit | undefined)?.method === "POST",
+          ),
+        ).toBe(true),
+      );
+      const sent = fetchMock.mock.calls.find(
+        ([input, init]) =>
+          String(input) === "/api/feedback" && (init as RequestInit | undefined)?.method === "POST",
+      );
+      const body = JSON.parse(String((sent?.[1] as RequestInit | undefined)?.body)) as {
+        extra: string;
+        comments: string;
+      };
+      expect(JSON.parse(body.extra).plan_inputs).toBe(
+        "This plan was made with\nBoat: J/120 - Generic\n  hull J/120",
+      );
+      expect(body.comments).toBe("A comment.");
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it("shows the shared confirmation, word for word, after a copy (SCRUM-1091)", () => {

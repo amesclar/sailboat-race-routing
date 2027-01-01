@@ -97,6 +97,9 @@ export default function App() {
   // The race, course, boat and plan facts the run page reports for the triage block; read when a
   // copy button is pressed, so the block names the state at that moment.
   const triage = useRef<RunFacts>({});
+  // The plan inputs text for the feedback report, kept as state so the layer sees it on render
+  // without reading the ref (SCRUM-1516); set only when the text changes.
+  const [planInputsForReport, setPlanInputsForReport] = useState<string | null>(null);
   // What the copied report's button says for the two seconds after a press.
   const [copied, setCopied] = useState<Copied>("idle");
   // The pending reset of that notice (SCRUM-1471): cleared on unmount so it never sets state after
@@ -379,6 +382,8 @@ export default function App() {
         onCamera={setCamera}
         onTriage={(next) => {
           triage.current = next;
+          const nextText = next.planInputsText ?? null;
+          setPlanInputsForReport((previous) => (previous === nextText ? previous : nextText));
         }}
         onModelFacts={setModelFacts}
         onPlanHour={onPlanHour}
@@ -408,6 +413,7 @@ export default function App() {
         enabled={feedbackEnabled}
         build={build}
         stampClass={stampClass}
+        planInputs={planInputsForReport}
         copied={copied}
         onCopy={copyVersionInfo}
         onClose={() => setFeedbackOpen(false)}

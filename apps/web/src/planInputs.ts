@@ -183,6 +183,21 @@ function assemble({
   return { kind, heading, summary, rows };
 }
 
+/**
+ * The block as plain text for the clipboard and a feedback report (SCRUM-1516): the heading, then
+ * one line a row, `Label: value`, with the row's detail on an indented line under it.
+ */
+export function planInputsText(inputs: PlanInputs): string {
+  const lines = [inputs.heading];
+  for (const row of inputs.rows) {
+    lines.push(`${row.label}: ${row.value}`);
+    if (row.detail !== undefined && row.detail !== "") {
+      lines.push(`  ${row.detail}`);
+    }
+  }
+  return lines.join("\n");
+}
+
 /** The block as an opened saved plan reads it: its frozen saved inputs, and nothing else. */
 export function savedPlanInputs(inputs: SavedPlanInputs): PlanInputs {
   const pins = inputs.pins;

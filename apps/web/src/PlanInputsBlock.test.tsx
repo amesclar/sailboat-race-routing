@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import { PlanInputsBlock } from "./PlanInputsBlock";
@@ -74,5 +74,46 @@ describe("PlanInputsBlock", () => {
     expect(summary).toHaveTextContent(/^2026 Round Whidbey, Leg 1 — Planned with /);
     // The toggle sits inside the line, so the header is one line of words (SCRUM-1312 part 2).
     expect(summary).toContainElement(screen.getByTestId("plan-inputs-toggle"));
+  });
+
+  it("copies the opened block as plain text from Copy plan inputs (SCRUM-1516)", async () => {
+    const written: string[] = [];
+    const original = Object.getOwnPropertyDescriptor(navigator, "clipboard");
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: {
+        writeText: async (text: string) => {
+          written.push(text);
+        },
+      },
+    });
+    try {
+      render(<PlanInputsBlock inputs={INPUTS} />);
+      fireEvent.click(screen.getByRole("button", { name: /show inputs/i }));
+      fireEvent.click(screen.getByRole("button", { name: "Copy plan inputs" }));
+
+      await waitFor(() =>
+        expect(screen.getByRole("status")).toHaveTextContent("Plan inputs copied to clipboard"),
+      );
+      expect(written[0].split("\n")).toEqual([
+        "This plan was made with",
+        "Boat: J/120 - Generic",
+        "  hull J/120",
+        "Polar table: J/120 generic · generic polar",
+        "  Source: class seed",
+        "Course: Day one · 3 marks",
+        expect.stringMatching(/^Start: Sat 7 Nov 2026 07:00 /),
+        "  America/Los_Angeles",
+        "Weather model: Automatic (HRRR, then GFS)",
+        "Sail-change margin: 2%",
+        "Wind, current, waves: no source recorded for this plan.",
+      ]);
+    } finally {
+      if (original === undefined) {
+        delete (navigator as { clipboard?: unknown }).clipboard;
+      } else {
+        Object.defineProperty(navigator, "clipboard", original);
+      }
+    }
   });
 });

@@ -146,6 +146,9 @@ describe("RunPage", () => {
     expect(last.planInputs).not.toHaveProperty("route");
     expect(last.planInputs?.start).toMatch(/^\d{4}-\d{2}-\d{2}T/);
     expect(typeof last.planInputs?.margin).toBe("number");
+    // A plan on screen brings its full inputs text for the version copy and the report (SCRUM-1516).
+    expect(last.planInputsText).toContain("This plan was made with");
+    expect(last.planInputsText).toContain("Wind, current, waves:");
   });
 
   it("plans a three-mark course into a schedule with a sail per leg", async () => {
