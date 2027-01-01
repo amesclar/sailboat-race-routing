@@ -4806,13 +4806,16 @@ Not repeated here: clicking the track line, the mark and waypoint dialogs, conve
 1. **The row is one summary line.**
    **Action:** Import `san-juan-offshore.gpx` with **Upload GPX**, then **Marks for course** (answer **Replace them** if asked) and read its row in **Available courses**.
    **Expected:** the row reads `4 marks · <distance> nm · v1 · stored <date>` with its source line `Imported from san-juan-offshore.gpx`. No `Official course` or `Verified course` label appears anywhere in Plan Setup.
-2. **Mark notes are one inline list.**
-   **Action:** Read the mark notes under the row. Then open a course whose notes are long (for example `small-rounding-course.gpx`), or import a course with several notes, and look at the list.
-   **Expected:** notes read as one comma-separated list (for example `M01: start, M02: no rounding, M03: finish`), not one stacked line per mark. The default view is at most two lines; when more notes are hidden the row ends with `+N` and **Show all**. **Show all** shows the full list and **Show less** folds it back.
-3. **No confirmation gate.**
+2. **Mark notes are one inline list on a short list.**
+   **Action:** Read the mark notes under the row you imported (`san-juan-offshore.gpx`, 4 marks).
+   **Expected:** notes read as one comma-separated list (for example `M01: Start — off South Beach, M02: South — off Salmon Bank, M03: East — east of Salmon Bank, M04: Finish — San Juan Channel north`), not one stacked line per mark. All 4 notes show at once: the list ends with the last note, with no `+N` and no **Show all** button.
+3. **A long note list ends with +N and Show all.**
+   **Action:** Import `small-rounding-course.gpx` with **Upload GPX**, then **Marks for course** (answer **Replace them** if asked), and read the mark notes under its row (6 marks). Then press **Show all**, and then **Show less**.
+   **Expected:** the default view is at most two lines and ends with `+2` and **Show all** (4 notes shown, 2 hidden). **Show all** shows the full list of 6 notes and the button reads **Show less**. **Show less** folds the list back to at most two lines with `+2` and **Show all**.
+4. **No confirmation gate.**
    **Action:** Press **Plan the route** for the course without any confirmation step. Then press **Duplicate** on the course row.
    **Expected:** the plan runs without an official or verified confirmation gate; the duplicate question names marks, version and stored date, with no Official or Verified wording.
-4. **An old saved plan opens clean.**
+5. **An old saved plan opens clean.**
    **Action:** Run `./dev data load san-juan-1025-plan` in the terminal, open **Plan Results**, and under **Saved plans** open `san-juan-1025-plan — a sail change at a mark`.
    **Expected:** the plan opens with its schedule and no confirmation warning or `(official)` or `(verified)` text on screen, in the print view, in exports or in the PDF.
 
