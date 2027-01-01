@@ -4793,7 +4793,7 @@ Not repeated here: clicking the track line, the mark and waypoint dialogs, conve
    **Expected:** `Planning the route…` disappears, Plan Setup closes and the schedule opens in the Plan Results drawer for the new plan; the **Plan the route** button is enabled again for the next run.
 3. **A failed request clears the status and shows the error.**
    **Action:** In DevTools, open the **Network request blocking** tab and add the pattern `*api/v1/legs/*/plans`. Press **Plan the route** and wait for the request to fail.
-   **Expected:** `Planning the route…` disappears, an error message shows, Plan Setup stays open and **Plan the route** is enabled again. A request that cannot reach the server shows the browser's network message, for example `Failed to fetch`; a refusal from the API shows the API's sentence.
+   **Expected:** `Planning the route…` disappears, an error message shows, Plan Setup stays open and **Plan the route** is enabled again. A request that cannot reach the server shows `Could not reach the server. Check your connection and try again.`; a refusal from the API shows the API's sentence.
 
 ## SCRUM-1455 — Plan Setup course rows and no course provenance
 
