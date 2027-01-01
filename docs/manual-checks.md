@@ -4855,3 +4855,104 @@ Not repeated here: clicking the track line, the mark and waypoint dialogs, conve
    **Action:** Open **Plan Setup**, drag one mark south of the recorded water near 47.0 N, 122.5 W, and press **Check**; read the **Route check** card.
    **Expected:** the `Plan Setup had insufficient data in <waypoint> along the course.` line and its `depth_gap` rows appear as before, with the plan still offered.
 
+
+## SCRUM-1491 — GPX upload and download pulldowns with type checks and messages
+
+**Goal:** Show that Upload GPX and Download are pulldowns with the agreed choices, that a file is checked before an upload of marks, and that downloads ask before a one-object file and carry the agreed messages and names.
+
+**System setup:** `Imported from small-clean-course.gpx`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up` in place of `./dev reset` when the checkout is already current). `./dev version` checks live weather and needs the network. The version check passes (`./dev version` agrees with the page footer and the checkout); a mismatch between the checkout and the page is a stop test and goes to triage.
+
+**Initial app state:** open the run page on 5173, press **Plan Setup**, and if the **Race** card shows, press **Save the race**. The chart holds no course yet; step 1 loads and uploads it.
+
+1. **Upload GPX is one pulldown with Marks for course.**
+   **Action:** Run `./dev data load small-clean-course`; the load prints the GPX path to choose in the page. In **Available courses**, press **Upload GPX ▾** and read the menu. Press **Marks for course**, choose the printed path, and answer **Replace them** if asked.
+   **Expected:** the button reads `Upload GPX ▾` and its menu has one item, `Marks for course`; no file dialog opens until the item is pressed; after the choice the course marks are on the chart. ✅ / ❌ / ⚠️
+2. **A file with tracks asks before an upload of marks only.**
+   **Prepare test data:** make a copy of `small-clean-course.gpx` and add a `<trk><trkseg><trkpt lat="48.5" lon="-122.9"/></trkseg></trk>` line between `</wpt>` and `</gpx>`.
+   **Action:** Press **Upload GPX ▾**, press **Marks for course**, and choose the copy. Press **Cancel**. Press **Upload GPX ▾**, press **Marks for course**, choose the copy again, and press **Upload**.
+   **Expected:** a line reads `The file you specified contains marks and tracks. Only marks will be uploaded.` with **Upload** and **Cancel** beside it; **Cancel** uploads nothing and changes no mark; **Upload** puts the file's marks on the chart and ignores its track. ✅ / ❌ / ⚠️
+3. **A file over 2 MB is refused with its size.**
+   **Prepare test data:** copy any file larger than 2 MB and name the copy with a `.gpx` ending.
+   **Action:** Press **Upload GPX ▾**, press **Marks for course**, and choose that copy.
+   **Expected:** a red message reads `a GPX upload carries at most 2 MB and this file is <n.n> MB`; the marks on the chart do not change. ✅ / ❌ / ⚠️
+4. **Download is one pulldown with the five choices.**
+   **Action:** Choose `J/120 - Generic` in **Boat and polar**, set **Start** to 7 November 2026 10:00, press **Plan the route**, open **Plan Results**, and press **Download ▾** in the action bar. Press **Escape**.
+   **Expected:** the menu lists `CSV`, `Marks for course`, `Waypoints for track`, `Marks and waypoints` and `Planned route` in that order; Escape closes the menu and returns the focus to the button; there are no separate Export GPX or Export CSV buttons. ✅ / ❌ / ⚠️
+5. **Marks for course asks first and writes the marks only.**
+   **Action:** Press **Download ▾** and press **Marks for course**. Read the question. Press **Cancel**, then press **Marks for course** again and press **Download**. Read the file name and the first lines of the file.
+   **Expected:** the question reads `Marks and waypoints currently shown. Only marks will be downloaded.` with **Download** and **Cancel**; **Cancel** downloads nothing; **Download** saves `<name>-marks-<YYYY-MM-DD>.gpx` where `<name>` is the plan or leg name in lower case with hyphens and the date is today; the file holds one `<wpt>` per mark with `<name>Mnn</name>`, `<cmt>role: <role>; side: <side></cmt>` and `<desc>`, and no `<trk>`. When no mark on the chart names a rounding side, a line under the bar reads `No mark names a rounding side. The file continues as marks with no side.` ✅ / ❌ / ⚠️
+6. **Waypoints for track asks first and writes the track only.**
+   **Action:** Press **Download ▾** and press **Waypoints for track**. Read the question, press **Cancel**, then press **Waypoints for track** again and press **Download**. Read the file name and the first lines.
+   **Expected:** the question reads `Marks and waypoints currently shown. Only waypoints will be downloaded.` with **Download** and **Cancel**; **Cancel** downloads nothing; **Download** saves `<name>-waypoints-<YYYY-MM-DD>.gpx`; the file holds one `<trk>` with one `<trkpt>` per plan waypoint named `<kind> WPnn` in track order (for example `start WP01`, `tack WP02`), and no `<wpt>`. ✅ / ❌ / ⚠️
+7. **Marks and waypoints writes both with no question.**
+   **Action:** Press **Download ▾** and press **Marks and waypoints**. Read the file name and its first lines.
+   **Expected:** no question shows; the file is `<name>-marks-waypoints-<YYYY-MM-DD>.gpx` and holds the `<wpt>` marks and one `<trk>` of the waypoints. ✅ / ❌ / ⚠️
+8. **Planned route and CSV download under their names.**
+   **Action:** Press **Download ▾** and press **Planned route**, then press **Download ▾** and press **CSV**. Read both file names.
+   **Expected:** **Planned route** saves the server plan GPX as `<name>-planned-route-<YYYY-MM-DD>.gpx`; **CSV** saves the schedule CSV as before. ✅ / ❌ / ⚠️
+
+Covered by `apps/web/src/GpxImport.test.tsx`, `apps/web/src/gpxExport.test.ts`, `apps/web/src/Schedule.test.tsx` and `apps/web/src/RunPage.test.tsx`.
+
+## SCRUM-1493 — top bar controls, weather grid, footer facts, rounding arcs and place search
+
+**Goal:** Show that the top bar controls and their hover text, the weather model selector and the weather grid, the footer weather facts, the mark rounding arcs and the cleared place search match the agreed 0.2.8 design.
+
+**System setup:** `Imported from san-juan-offshore.gpx`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up` in place of `./dev reset` when the checkout is already current). `./dev version` checks live weather and needs the network. The version check passes (`./dev version` agrees with the page footer and the checkout); a mismatch between the checkout and the page is a stop test and goes to triage.
+
+**Initial app state:** open the run page on 5173 at 1440 × 900 on the live stack. Open DevTools on its **Network** tab. The chart holds no course yet; step 1 loads and plans it.
+
+1. **The top bar controls sit in one row with the agreed hover text.**
+   **Action:** Run `./dev data load san-juan-offshore`; the load prints the GPX path. Press **Upload GPX ▾**, press **Marks for course**, choose the path, and answer **Replace them** if asked. Choose `J/120 - Generic` in **Boat and polar**, set **Start** to 7 November 2026 10:00, press **Plan the route**, and close the drawer with its **×**. Look at the right-hand end of the top bar and hover each control.
+   **Expected:** the row reads Plan Setup, Plan Results, Feedback and Settings in that order; the Plan Setup title reads `Plan Setup: the race, course, boat, polar and start`; the Plan Results title reads `Plan Results: the schedule and saved plans`; the Feedback hover text and spoken name are `Send feedback`; the Settings title reads `Settings: units, bearings and display choices`; at 1024 px the row stays on one line and every control is reachable. ✅ / ❌ / ⚠️
+2. **The model picker drives the weather grid.**
+   **Action:** In the open Network tab press **Fetch/XHR**, type `weather-grid` in **Filter**, and clear the list. Read the **Model** picker in the centre of the top bar, hover it, and change it to another model. Press the `weather-grid` row the change makes, open its **Payload** tab, and read `model`. Open **Settings** and read the source line under **Weather grid legend**. Reload the page, read the picker, and open **Settings** again.
+   **Expected:** the picker is enabled and lists the forecast models (for example HRRR and GFS); its hover title reads `Weather model: the grid and its forecast hours`; the request the change makes has the new model in its `model` field, its **Status** column reads `200`, and the chart's weather grid redraws; the Settings line reads `Weather grid source: <chosen model>.`; the reload keeps the chosen model. ✅ / ❌ / ⚠️
+3. **The weather grid draws wind, current and waves with its legend and ticks.**
+   **Action:** Open **Settings**, read the **Map layers** group, and close Settings. Open Settings again, clear **Wind**, close it, and look at the chart. Repeat for **Current**, then for **Waves**.
+   **Expected:** **Map layers** lists **Wind**, **Current** and **Waves** check boxes, all on at first run, with the **Weather grid legend** under them: `Wind barbs, knots · colour follows the scale` with a colour scale and knot ticks, `Current chevrons, knots` tiers, `Wave arrows, height` tiers, the line `Wind, current and waves: <model>.` and `Weather grid source: <model>.`; the old Weather overlay select and Weather glyphs check box are gone. On the chart the wind barbs, current chevrons and wave arrows sit on the grid with about 80 px spacing, thinned where they are close, capped at 20 per axis, and clear of the mark symbols; each layer goes when its box is cleared. ✅ / ❌ / ⚠️
+4. **The footer shows the weather facts.**
+   **Action:** Wait for the conditions report to load and read the footer left of the version button.
+   **Expected:** the line reads `Wind model: <source> · Last update: <date time or Not available> · Retrieved: <date time>`; if the conditions request fails, no facts line shows. ✅ / ❌ / ⚠️
+5. **A saved plan locks the model picker to its own weather.**
+   **Action:** Run `./dev data load san-juan-1025-plan`; the load posts the course and the saved plan. Open **Plan Results**, open `san-juan-1025-plan — a sail change at a mark`, read the top bar **Model** picker, hover it, and read the footer facts. Close the plan and read the picker again.
+   **Expected:** while the saved plan is open the picker shows the plan's own model and is disabled; its title reads `This saved plan keeps its own weather model; close the plan to change it`; the footer facts come from the plan's stored source, or read `Weather source not recorded` when the plan has no source; closing the plan returns the picker to the crew's choice and enables it. ✅ / ❌ / ⚠️
+6. **Rounded marks show a rounding arc on the side colour.**
+   **Action:** Plan the course again if no plan is on the chart (`san-juan-offshore`, `J/120 - Generic`, Start 7 November 2026 10:00, **Plan the route**), close the drawer, and zoom in on a rounded mark that names a side. Toggle the alternate depth plan and look at the same marks.
+   **Expected:** each rounded mark with a side shows a small arc in the side colour on the correct side: red for port, green for starboard; the arc is at least about 16 px across; where the track's real rounding is larger, the track near the mark carries the colour; a start, finish, log or no-side mark draws no arc; the mark symbol stays above the track; the baseline and the alternate plan both show the arc; no schedule value, export or print changes. ✅ / ❌ / ⚠️
+7. **Clear returns the chart to the view before the search.**
+   **Action:** With the course and plan on screen, type a place in the top bar's **Location search** and pick a result so the chart flies there. Press the clear control that reads `× <the place>`. Then reload the page with no course (a fresh leg), and answer **Allow** to the browser's position request only after you upload a course with **Upload GPX**, then **Marks for course**.
+   **Expected:** the place ring and pill go, and the chart flies back to the view it had before the search, so the course's marks fill the chart again; the late position answer does not move the chart off the course. ✅ / ❌ / ⚠️
+
+Covered by `apps/web/src/TopBar.test.tsx`, `apps/web/src/FooterBar.test.tsx`, `apps/web/src/weatherGrid.test.tsx`, `apps/web/src/roundingArcs.test.ts` and `apps/web/src/CrewLocation.test.tsx`.
+
+## SCRUM-1500 — Plan Results rows, legend and saved plans
+
+**Goal:** Show that the Plan Results schedule has one row per point, one legend and one warning style, the saved plans row and save checks, and the inline model note on an older saved plan.
+
+**System setup:** `san-juan-1025-plan — a sail change at a mark`. Start the stack with `./dev down -v; ./dev up --recorded; ./dev version` (or `./dev up --recorded` in place of the down and up pair when the recorded stack is already current). `./dev version` checks live weather and needs the network. The version check passes (`./dev version` agrees with the page footer and the checkout); a mismatch between the checkout and the page is a stop test and goes to triage.
+
+**Initial app state:** open the run page on 5173 at 1440 × 900, press **Plan Results** in the top bar, and under **Saved plans** open `san-juan-1025-plan — a sail change at a mark`.
+
+1. **The schedule has one row per point.**
+   **Action:** Run `./dev data load san-juan-1025-plan`; the load posts the course and the saved plan. Read the schedule table's header and its first column, then scroll it sideways and up and down.
+   **Expected:** the first column is **Point**; there is one row per point in course order: each leg's start waypoint (`WP01` with `M01 · Start` under it), the waypoints inside the leg (`WPnn` with `Tack`, `Gybe` or `Waypoint`), one `sc1`, `sc2` row per sail change with `Sail change to <sail>`, and the finish mark (`M0n · Finish`); the column **Tack (to next point)** names the leg from that point to the next; **State**, **Tack (to next point)**, the nm and the leg time sit only on the row where the leg starts; **Sail**, **TWS**, **TWA**, **SOG**, **SOW**, **CUR** and **ETA** show the plan's own value at that point and a dash where the plan read none; the header stays in view while the rows scroll and the Point column stays in view sideways. ✅ / ❌ / ⚠️
+2. **One legend, one warning style and the agreed bar.**
+   **Action:** Read the panel around the schedule: open the **Legend** fold, read the leg warning and the warning block above the table, open **Show inputs**, and read the bottom bar.
+   **Expected:** the panel has one expandable **Legend** that lists marks, waypoints and sail changes with `Tacks n · Gybes n` and the track states; no separate manoeuvre card and no leg legend button in the Point header; a leg warning folds behind `Leg n warning` and opens on a press; the warning preview above the table is clamped to one line with **More**; the usage sentence `This plan is based on user entered data that has not been validated and should not be used for navigation.` sits under the plan's basis in **Show inputs**; the action group reads Download ▾, Print plan… ▾, **Save**, **Close** in that order; **Close** closes the panel; **Save** saves the plan on screen. ✅ / ❌ / ⚠️
+3. **Saved plans: one save and the delete question in its own row.**
+   **Action:** With a fresh plan on screen, press **Save this plan** twice, read the button, type a new name in the name field, and read the button again. Under **Saved plans** press **Delete** on one plan, read the row, press **Cancel**, then press **Delete** again and press **Delete it**.
+   **Expected:** the second press makes no second plan in the list; the button is disabled with the title `This plan is already saved` until the name changes or a new plan replaces it; the delete question `Delete this plan? It cannot be brought back.` with **Delete it** and **Cancel** sits in its own row below the plan's name and details, with the plan text on its own full-width line; **Cancel** leaves the plan in place; **Delete it** removes it. ✅ / ❌ / ⚠️
+4. **An older saved plan shows the model note inline.**
+   **Action:** Open `san-juan-1025-plan — a sail change at a mark` and read the top of the Plan Results panel. Plan a fresh route and read the top of the panel again.
+   **Expected:** the opened older plan shows one inline amber note above the schedule: `This plan was made with planning model version 1; the current model is version 4. Changed since then: ... Plan the route again to use the current model.`; no modal blocks the plan; the note is gone when a fresh plan replaces it; a current saved plan shows no note. ✅ / ❌ / ⚠️
+5. **A saved plan hides the live weather lines.**
+   **Action:** With the saved plan open, read the time bar under the chart and the footer. Plan a fresh route and read them again.
+   **Expected:** with the saved plan open the time bar shows only the slider, clock, leg and sail, with no wind, current, waves and ground-speed line and no note line, and the footer reads one plain line `Plan start HH:MM TZ · <day> <date>` instead of the forecast steps and shown-hour line; with a fresh plan the lines and the forecast steps come back. ✅ / ❌ / ⚠️
+6. **The Replan bar sits in its own row and moves the readout below it.**
+   **Action:** Drag a plan waypoint (`WPnn` circle, not an `Mnn` mark) a short distance so the Replan bar shows. Read the bar and the Conditions readout, then repeat at 1024 px and 768 px wide.
+   **Expected:** the bar reads `1 waypoint edit is pending until you press Replan.` with **Replan** enabled; it sits in its own row below the top bar; the Conditions readout moves below the bar and the two do not overlap; both stay inside the window and reachable with Plan Results open at 1440 × 900, 1024 px and 768 px. ✅ / ❌ / ⚠️
+7. **A beat leg tacks inside the polar edge.**
+   **Action:** Run `./dev data load san-juan-offshore`; the load prints the GPX path. Plan the course (**Upload GPX** → **Marks for course**, `J/120 - Generic`, Start 7 November 2026 10:00, **Plan the route**), open **Plan Results**, and read leg 2 on the chart and its `Tacks` count.
+   **Expected:** leg 2 is a beat; the track tacks inside the polar's 52° upwind edge and no leg sails a heading inside the edge straight into the wind; the tack waypoints on leg 2 sit on the track and their count matches `Tacks n · Gybes 0`; no leg is a straight chord mark to mark. ✅ / ❌ / ⚠️
+
+Covered by `apps/web/src/scheduleRows.test.ts`, `apps/web/src/Schedule.test.tsx`, `apps/web/src/RunDrawer.test.tsx`, `apps/web/src/SavedPlans.test.tsx` and `apps/api/tests/test_routing.py`.
