@@ -13,7 +13,6 @@ from app.evaluate import (
     Conditions,
     SailRule,
     _minutes,
-    _walk_series,
     bearing_deg,
     called_for_sail,
     carried_rules,
@@ -26,6 +25,7 @@ from app.evaluate import (
     sail_warnings,
 )
 from app.geo import distance_nm
+from app.leg_walk import _walk_series
 from app.polars import PolarTable, generic_j120
 from app.weather import ConditionsSeries, CurrentSample, WindSample, conditions_series
 
