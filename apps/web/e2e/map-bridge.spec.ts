@@ -21,22 +21,17 @@ test("the page publishes nothing without the flag", async ({ page }) => {
   expect(await bridge(page)).toBeNull();
 });
 
-test("with the flag the bridge names the hour and every mark the chart draws", async ({ page }) => {
+test("with the flag the bridge names the hour and the marks the chart draws", async ({ page }) => {
   await page.goto("/?debug-map=1");
 
   const chart = page.getByRole("group", { name: "Course chart" });
   await expect(chart).toBeVisible();
   await expect.poll(async () => (await bridge(page))?.hour ?? null).not.toBeNull();
 
-  const before = (await bridge(page))?.course.length ?? 0;
+  // No course is on the chart when the page opens. A bare click no longer adds a course mark:
+  // marks come from a GPX import, Convert to Mark or the course editor, and a click adds a plan
+  // waypoint only when a plan is on screen (SCRUM-1466).
+  expect(await bridge(page)).toMatchObject({ course: [] });
   await chart.click({ position: { x: 320, y: 320 } });
-
-  await expect
-    .poll(async () => (await bridge(page))?.course.length ?? 0)
-    .toBe(before + 1);
-
-  const course = (await bridge(page))?.course ?? [];
-  const last = course[course.length - 1];
-  expect(Number.isFinite(last.latitude)).toBe(true);
-  expect(Number.isFinite(last.longitude)).toBe(true);
+  expect((await bridge(page))?.course ?? []).toEqual([]);
 });

@@ -302,6 +302,36 @@ describe("BoatCard", () => {
     expect(posted.some((call) => call.url === "/api/v1/boats")).toBe(true);
   });
 
+  it("converts the open boat form's lengths when the units change (SCRUM-1449)", async () => {
+    const type = {
+      ...STORED_TYPE,
+      id: 1,
+      name: "J/120",
+      loa_m: 12.09,
+      beam_m: 3.65,
+      draft_m: 2.13,
+      source: "class",
+    };
+    mockApi((method, url, body) => {
+      if (method === "GET" && url === "/api/v1/boats") return { body: [] };
+      if (url === "/api/v1/boat-types") return { body: [type] };
+      return ROUTES(method, url, body);
+    });
+    const { rerender } = render(<BoatHarness units={PRESET_UNITS.metric} />);
+
+    const form = await screen.findByTestId("new-boat-form");
+    expect(within(form).getByLabelText("LOA, m")).toHaveValue(12.09);
+    expect(within(form).getByLabelText("Draft, m")).toHaveValue(2.13);
+
+    rerender(<BoatHarness units={PRESET_UNITS.imperial} />);
+    expect(within(form).getByLabelText("LOA, ft")).toHaveValue(39.67);
+    expect(within(form).getByLabelText("Beam, ft")).toHaveValue(11.98);
+    expect(within(form).getByLabelText("Draft, ft")).toHaveValue(6.99);
+
+    rerender(<BoatHarness units={PRESET_UNITS.metric} />);
+    expect(within(form).getByLabelText("LOA, m")).toHaveValue(12.09);
+  });
+
   it("prefills Type, dimensions, age correction and crew durations on edit (SCRUM-1365)", async () => {
     const type = { ...STORED_TYPE, id: 1, name: "J/120", loa_m: 12.09, beam_m: 3.65, draft_m: 2.13 };
     const boat = {
