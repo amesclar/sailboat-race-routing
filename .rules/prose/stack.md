@@ -768,6 +768,14 @@ through nginx on 8080, and that `/` serves HTML — then takes the stack down, w
 pushes nothing — there is no registry — and needs no secret. Like the two gate jobs it is advisory:
 branch protection requires `rules check` alone.
 
+## Nightly browser suite
+
+`Nightly browser suite` (`.github/workflows/nightly.yml`, SCRUM-1449) runs the browser suite once a
+night against `develop`, and on manual dispatch against any ref (a round's `testing/<version>`
+branch). It is not a pull-request check: no branch protection names it and a red night blocks no
+merge. The run page shows the pass/fail list in the job summary, and keeps the HTML report and
+traces as a `playwright-report` artifact for 14 days. Nothing is posted to Jira.
+
 ## Deployment
 
 The planner runs as one Cloud Run service in `route-planner-516903`, not on the VM ADR 0001 chose:

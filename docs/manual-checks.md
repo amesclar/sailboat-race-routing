@@ -3881,7 +3881,10 @@ The suite is Playwright in Chromium, and `./dev e2e` runs it against its own API
 (SCRUM-1060 to SCRUM-1063). `apps/web/e2e/tickets.json` names the spec that covers each ticket, or
 `eyes only`. `./dev regression SCRUM-<round>` runs the suite once and prints one line per ticket:
 `SCRUM-nnn - pass`, `- fail` or `- questionable`; `--post` sends that list to the round ticket as one
-comment and leaves the closing to the tester (SCRUM-1064).
+comment and leaves the closing to the tester (SCRUM-1064). GitHub Actions runs the same suite once
+a night against `develop` as `Nightly browser suite` (SCRUM-1449); it is not a pull-request check,
+the pass/fail list sits in the run page's job summary, and the HTML report and traces are kept as
+the run's `playwright-report` artifact for 14 days.
 
 The split is one sentence: **a human judges, a machine repeats.** A change that shows in a browser
 ships its spec in the same pull request, and this page keeps only the eye check that goes with it. A
