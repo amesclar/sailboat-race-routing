@@ -377,6 +377,12 @@ A failed spec keeps its trace under `apps/web/test-results/`, and `npx playwrigh
 it. The suite is not a gate yet: it becomes an advisory CI job in the phase that adds it, and a
 required check only after ten green runs (SCRUM-1059).
 
+`Nightly browser suite` (`.github/workflows/nightly.yml`, SCRUM-1449) runs the suite once a night
+against `develop`, and on manual dispatch against any ref (a round's `testing/<version>` branch,
+for example). It is not a pull-request check and blocks no merge. The run page shows the
+pass/fail list in the job summary, and keeps the HTML report and traces as a `playwright-report`
+artifact for 14 days; nothing is posted to Jira.
+
 `Images` (`.github/workflows/images.yml`) builds every image shape on every pull request — the API,
 the bundle behind nginx and the deploy target — so a broken Dockerfile or base tag fails in CI
 rather than on someone's laptop. A second job boots that stack on the runner and checks `/health` on
