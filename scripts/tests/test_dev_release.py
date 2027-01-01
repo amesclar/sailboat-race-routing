@@ -96,6 +96,10 @@ class TheReleaseBranch(unittest.TestCase):
         (self.repository / "docs" / "release-notes.md").write_text(NOTES, encoding="utf-8")
         self.write_record({"round": None, "branch": "testing/0.2.4"})
         self.git("init", "-q")
+        # An identity in the repository, not the machine: `./dev release` tags the commit and a
+        # CI runner has no user name or email (SCRUM-1524).
+        self.git("config", "user.name", "Test")
+        self.git("config", "user.email", "test@example.org")
         self.git("add", ".")
         self.git("-c", "user.name=Test", "-c", "user.email=test@example.org", "commit", "-qm", "base")
 
@@ -129,6 +133,8 @@ class TheReleaseBranch(unittest.TestCase):
         self.assertTrue(self.git("tag", "-l", "v0.2.4-*").stdout.strip())
 
     def test_a_develop_branch_cannot_be_tagged(self) -> None:
+        # The branch by name, not the machine's default branch (SCRUM-1524).
+        self.git("switch", "-c", "develop")
         done = self.release()
         self.assertNotEqual(done.returncode, 0)
         self.assertIn("master or the testing branch", done.stderr)

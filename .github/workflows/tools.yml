@@ -37,7 +37,11 @@ jobs:
         with:
           python-version: "3.12"
       # No install and no network: the tests hold the copies against their pins themselves.
+      # The stamp line prints the machine's zone name, so the runner reads Pacific time like the
+      # crew's laptops; UTC prints `UTC` and the expected `PST` line fails (SCRUM-1524).
       - name: test the pin
+        env:
+          TZ: America/Los_Angeles
         run: python3 -m unittest discover -s scripts/tests -v
 
   feedback:
