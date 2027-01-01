@@ -43,6 +43,13 @@ export function PlanningModal({
   const heading = useRef<HTMLHeadingElement | null>(null);
   // The control that opened the modal, so closing puts the focus back where it came from.
   const opener = useRef<Element | null>(null);
+  // The page hands a new onClose function on each render. The mount effect reads it through a
+  // ref, so a page re-render does not run the effect again and pull the focus back to the heading
+  // or reset the scroll while the crew works in a fold (SCRUM-1512).
+  const closeRef = useRef(onClose);
+  useEffect(() => {
+    closeRef.current = onClose;
+  });
   // A double-click in the file picker can leave its second click on the backdrop after the picker
   // closes (SCRUM-1199), so only a press that starts and ends on the backdrop closes the planner.
   const backdropPress = useRef({ started: false, ended: false });
@@ -86,7 +93,7 @@ export function PlanningModal({
         return;
       }
       if (event.key === "Escape") {
-        onClose();
+        closeRef.current();
         return;
       }
       if (event.key !== "Tab" || dialog.current === null) {
@@ -115,7 +122,7 @@ export function PlanningModal({
         opener.current.focus();
       }
     };
-  }, [onClose]);
+  }, []);
 
   return (
     <div
