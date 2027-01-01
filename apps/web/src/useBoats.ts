@@ -5,7 +5,7 @@
 // card draws everything else. The hooks reports a change of boat through `onBoatChosen`, because a
 // plan belongs to the boat it was made for and another boat starts from nothing.
 
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import {
   type Boat,
@@ -19,7 +19,7 @@ import {
   request,
 } from "./api";
 import { boatLabels, boatType, classFirst } from "./boats";
-import { type Units, lengthInMetres, lengthValue } from "./units";
+import { type Units, convertLength, lengthInMetres, lengthValue } from "./units";
 import type { Act } from "./useAct";
 
 /** The boat form's fields: the boat type, the name, its dimensions, tuning and crew values. */
@@ -112,6 +112,23 @@ export function useBoats({
   // type-ahead field that shows the chosen boat when no filter is typed (SCRUM-1311).
   const [boatFilter, setBoatFilter] = useState("");
   const [boatForm, setBoatForm] = useState<BoatForm>(() => ({ ...DEFAULT_BOAT }));
+
+  // A unit change converts the lengths typed in the boat form: the labels follow the settings,
+  // and so must the numbers beside them (SCRUM-1231, SCRUM-1449).
+  const lastUnits = useRef(units);
+  useEffect(() => {
+    const before = lastUnits.current;
+    lastUnits.current = units;
+    if (before.length === units.length && before.depth === units.depth) {
+      return;
+    }
+    setBoatForm((form) => ({
+      ...form,
+      loa: convertLength(form.loa, before.length, units.length),
+      beam: convertLength(form.beam, before.length, units.length),
+      draft: convertLength(form.draft, before.depth, units.depth),
+    }));
+  }, [units]);
 
   const loadPolars = useCallback(async (id: number) => {
     const loaded = await request<PolarSet[]>(`/api/v1/boats/${id}/polar-sets`);

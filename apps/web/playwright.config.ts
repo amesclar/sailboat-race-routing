@@ -33,6 +33,9 @@ export default defineConfig({
   // A spec that passes on the second try is a flake to fix, not a pass to keep. CI hears it out
   // once and keeps the trace of the first, failed try.
   retries: process.env.CI ? 1 : 0,
+  // The suite shares one API and one throwaway database (SCRUM-1449): specs run one at a time,
+  // so one spec's seeds and deletes never race another spec's page.
+  workers: 1,
   reporter: process.env.CI ? [["list"], ["html", { open: "never" }]] : "list",
   use: {
     baseURL: WEB,

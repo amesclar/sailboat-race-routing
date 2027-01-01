@@ -35,10 +35,30 @@ async function checked(response: APIResponse, what: string): Promise<APIResponse
   return response;
 }
 
+/** The hull the seeded boat links to (SCRUM-1206): the stored J/120 type, made when absent. */
+async function hullTypeId(request: APIRequestContext): Promise<number> {
+  const types = await (
+    await checked(await request.get(`${API}/boat-types`), "reading the boat types")
+  ).json();
+  const j120 = types.find((entry: { name: string }) => entry.name.trim() === "J/120");
+  if (j120 !== undefined) {
+    return j120.id;
+  }
+  const created = await (
+    await checked(
+      await request.post(`${API}/boat-types`, { data: { name: "J/120" } }),
+      "seeding the boat type",
+    )
+  ).json();
+  return created.id;
+}
+
 export async function seedCourse(request: APIRequestContext): Promise<Seed> {
   const boat = await (
     await checked(
-      await request.post(`${API}/boats`, { data: { name: runName("boat"), type: "J/120" } }),
+      await request.post(`${API}/boats`, {
+        data: { name: runName("boat"), boat_type_id: await hullTypeId(request) },
+      }),
       "seeding the boat",
     )
   ).json();

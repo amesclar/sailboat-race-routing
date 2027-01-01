@@ -15,9 +15,14 @@ test("the planner loads, the API answers, and the chart draws", async ({ page, r
 
   const chart = page.getByRole("group", { name: "Course chart" });
   await expect(chart).toBeVisible();
-  await expect(page.getByRole("group", { name: "Weather layer" })).toBeVisible();
+  // The top bar carries the chart pick, the weather model pick and its own controls.
+  await expect(page.getByRole("group", { name: "Map and weather model" })).toBeVisible();
+  await expect(page.getByRole("combobox", { name: "Chart" })).toBeVisible();
+  await expect(page.getByRole("combobox", { name: "Model" })).toBeVisible();
+  await expect(
+    page.getByRole("group", { name: "Top bar controls" }).getByRole("button", { name: "Settings" }),
+  ).toBeVisible();
   await expect(page.getByRole("group", { name: "Forecast steps" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Settings" })).toBeVisible();
 
   // MapLibre appends its canvas to the chart's container. A canvas with a width means the map
   // started in a real engine, which is the one thing jsdom cannot do.

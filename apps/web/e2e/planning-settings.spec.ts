@@ -15,6 +15,14 @@ test("the gear opens Settings over Plan Setup and the boat form reads the new un
 
   await page.getByTestId("open-planning").click();
   await expect(planning).toBeVisible();
+  // Plan Setup opens on Race alone until a race exists, then on the course section; the Boat
+  // section opens from its tick. An earlier spec can have created a race already (SCRUM-1449).
+  const saveRace = page.getByTestId("create-race");
+  if (await saveRace.isVisible()) {
+    await saveRace.click();
+  }
+  await expect(page.getByTestId("section-courses")).toBeVisible();
+  await page.getByTestId("open-boat").click();
   await page.getByTestId("edit-boat").click();
   await expect(form).toBeVisible();
   await expect(form).toContainText("LOA, m");
