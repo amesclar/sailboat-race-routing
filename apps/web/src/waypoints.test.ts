@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   addTrackWaypoint,
   addWaypoint,
+  chartWaypoints,
   courseBounds,
   courseDistanceNm,
   depthPlansOf,
@@ -180,6 +181,27 @@ describe("mark roles and plan waypoints (SCRUM-1420, SCRUM-1423)", () => {
     ]);
     expect(planWaypoints(null)).toEqual([]);
     expect(planWaypoints({})).toEqual([]);
+  });
+
+  it("marks start, user and sail-change waypoints on the chart, never tacks or gybes (SCRUM-1514)", () => {
+    const at = (kind: PlanWaypoint["kind"]): PlanWaypoint => ({
+      id: `${kind}1`,
+      latitude: 47.4,
+      longitude: -122.5,
+      kind,
+      order: 0,
+      user_moved: false,
+    });
+    const all = [at("start"), at("tack"), at("gybe"), at("sail_change"), at("user")];
+
+    // Tacks and gybes are turns of the track: no marker, no WPnn label.
+    expect(chartWaypoints(all, true).map((waypoint) => waypoint.kind)).toEqual([
+      "start",
+      "sail_change",
+      "user",
+    ]);
+    // The Sail changes toggle hides only the sail-change star.
+    expect(chartWaypoints(all, false).map((waypoint) => waypoint.kind)).toEqual(["start", "user"]);
   });
 });
 
