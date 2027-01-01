@@ -4,9 +4,20 @@ One section per release, newest first (SCRUM-922). A section's version names an 
 single merge: the last merge of an iteration sets `VERSION` and writes that version's section here.
 The tag a release makes is named from the section that matches `VERSION`.
 
+## 0.2.8
+
+Built from `develop` as `0.2.8-<sha>`. Not yet released.
+
 ## 0.2.7
 
-Built from `develop` as `0.2.7-<sha>`. Not yet released.
+Built from `testing/0.2.7` at `3b407ab` as `0.2.7-3b407ab`. Released 2026-12-31 on the testing branch as `v0.2.7-<sha>`.
+
+This is a shortened increment. It ended early to take in the significant UX changes that came from the first
+delivery of the redesigned Map, Plan Setup and Plan Results screens, and to keep one tested build per release.
+The cut sets `VERSION` and changes no app code (SCRUM-1404). Of the round's 20 keys (SCRUM-1436), 4 ran:
+SCRUM-1434 and SCRUM-1472 failed (their fixes are in 0.2.8), and SCRUM-1473 and SCRUM-1442 passed. The other
+16 keys (SCRUM-1474, 1477, 1432, 1435, 1433, 1438, 1431, 1437, 1445, 1475, 1476, 1440, 1446, 1439, 1441 and
+1443) move to the 0.2.8 round. Their code is in this build and was not checked by hand.
 
 ## Fixes
 
@@ -38,8 +49,8 @@ Built from `develop` as `0.2.7-<sha>`. Not yet released.
   rising bars. **Weather overlay**, **Depth (CHS bathymetry shading)**, **Seamarks (OpenSeaMap)** and
   **Weather glyphs** moved from the bar and the old top-left chart box into **Settings → Map
   layers**, with Depth and Seamarks on by default and a two-sentence soundings note. The footer
-  shows the weather facts (`Wind model: … · Last update: … or Not available · Retrieved: …`) left
-  of the version (wording revised 31 Dec 2026, SCRUM-1496). The chart fits the marks and the plan's track with room for the top bar, footer, open
+  shows the shown model's facts (`Data as of … · Refresh info: every … h (next …)`) left of the
+  version. The chart fits the marks and the plan's track with room for the top bar, footer, open
   Plan Results panel and the floating cards; readout, credit, zoom column and Replan bar stay on
   the visible map and the cards reflow at narrow widths.
 
@@ -88,6 +99,8 @@ Built from `develop` as `0.2.7-<sha>`. Not yet released.
   in course order in the schedule, chart, exports, print and route-check messages; plan waypoints
   keep `WPnn` in track order, and a user waypoint still takes the next free `WPnn`. Marks never use
   `WP` or `W`; the finish stays a mark. Saved plans from before this change open as stored.
+
+Review: 2026-12-31 — not run: shortened increment; the deep review moves to the 0.2.8 cut
 
 ## 0.2.6
 
@@ -738,9 +751,8 @@ Built from `develop` as `0.1.8-<sha>`. Not released yet: the release that tags i
 ## Fixes
 
 - **The SI/NOR intake page no longer calls the capped API path future work** (SCRUM-686). It shipped
-  with SCRUM-611 and the page called `/api/v1/documents/extract`; the paths table and the ticket
-  list now said so, and named the paste-in as the fallback it was. The path was removed by
-  SCRUM-1344.
+  with SCRUM-611 and the page calls `/api/v1/documents/extract` today; the paths table and the
+  ticket list in `docs/si-nor-intake.md` now say so, and name the paste-in as the fallback it is.
 
 ## 0.1.7
 
