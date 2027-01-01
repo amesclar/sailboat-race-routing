@@ -4808,7 +4808,7 @@ Not repeated here: clicking the track line, the mark and waypoint dialogs, conve
    **Expected:** the row reads `4 marks · <distance> nm · v1 · stored <date>` with its source line `Imported from san-juan-offshore.gpx`. No `Official course` or `Verified course` label appears anywhere in Plan Setup.
 2. **Mark notes are one inline list on a short list.**
    **Action:** Read the mark notes under the row you imported (`san-juan-offshore.gpx`, 4 marks).
-   **Expected:** notes read as one comma-separated list (for example `M01: Start — off South Beach, M02: South — off Salmon Bank, M03: East — east of Salmon Bank, M04: Finish — San Juan Channel north`), not one stacked line per mark. All 4 notes show at once: the list ends with the last note, with no `+N` and no **Show all** button.
+   **Expected:** notes read as one comma-separated list (for example `M01: start, M02: no rounding, M03: no rounding, M04: finish`), not one stacked line per mark. All 4 notes show at once: the list ends with the last note, with no `+N` and no **Show all** button.
 3. **A long note list ends with +N and Show all.**
    **Action:** Import `small-rounding-course.gpx` with **Upload GPX**, then **Marks for course** (answer **Replace them** if asked), and read the mark notes under its row (6 marks). Then press **Show all**, and then **Show less**.
    **Expected:** the default view is at most two lines and ends with `+2` and **Show all** (4 notes shown, 2 hidden). **Show all** shows the full list of 6 notes and the button reads **Show less**. **Show less** folds the list back to at most two lines with `+2` and **Show all**.
