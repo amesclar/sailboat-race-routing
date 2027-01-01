@@ -4874,17 +4874,17 @@ Not repeated here: clicking the track line, the mark and waypoint dialogs, conve
 
 **Initial app state:** open the run page on 5173 and open **Plan Setup**. Press **Save the race** in the **Race** card, choose `J/120 - Generic` in **Boat and polar**, and set the start in **Start** to 7 November 2026, 10:00. The chart holds no course yet; step 1 loads and imports it.
 
-1. **The map hour is not the plan hour.**
-   **Action:** Import `san-juan-offshore.gpx` with **Upload GPX**, then **Marks for course** (answer **Replace them** if asked), and close **Plan Setup** with **Done**: the footer time bar sits behind the **Plan Setup** window. Before any plan, **Now** is the hour the page opened (today), not the 7 November start. Keep the time bar at **Now**, press **Check** in the **Route check** card, and read the card.
-   **Expected:** the Route check card has no `No data for: wind and current series.` line when the hour it reads has wind and current. The chart's Conditions card may still say its own hour is offline, with its **Retry the wind** action, as before.
+1. **The route check runs with the plan.**
+   **Action:** Import `san-juan-offshore.gpx` with **Upload GPX**, then **Marks for course** (answer **Replace them** if asked). In **Plan Setup**, press **Plan the route** and wait for the schedule drawer to open; close the drawer with its **×** and read the **Route check** card at the chart's upper left. The check runs as the first part of the **Plan the route** press, so the card is on screen only after it.
+   **Expected:** the Route check card appears with its **Check again** button, and it has no `No data for: wind and current series.` line when the plan's own hour has wind and current. The chart's Conditions card may still say its own hour is offline, with its **Retry the wind** action, as before.
 2. **Opening a plan moves the time bar to the plan start.**
-   **Action:** Open **Plan Setup** and press **Plan the route**; wait for the schedule drawer to open.
-   **Expected:** the time bar moves to the plan's start hour (7 November 2026, 10:00): the **Now** step now counts from 7 November 2026, 10:00, and the Conditions readout shows the wind and current for that hour.
+   **Action:** After the plan from step 1, read the footer time bar and the Conditions readout.
+   **Expected:** the time bar has moved to the plan's start hour (7 November 2026, 10:00): the **Now** step counts from 7 November 2026, 10:00, and the Conditions readout shows the wind and current for that hour.
 3. **A gap at the plan hour is still named.**
    **Action:** Open **Plan Setup**, set **Start** to 9 November 2026, 10:00 (outside the recorded weekend), press **Plan the route**, and read the **Route check** card.
    **Expected:** the Route check card names the missing series: `No data for: wind and current series.`
 4. **Depth gaps keep their own line.**
-   **Action:** Close **Plan Setup** if it is open, drag one mark on the chart to south of the recorded water near 47.0 N, 122.5 W, and press **Check** in the **Route check** card; read the card.
+   **Action:** Close **Plan Setup** if it is open, drag one mark on the chart to south of the recorded water near 47.0 N, 122.5 W, and press **Check again** in the **Route check** card; read the card.
    **Expected:** the `Plan Setup had insufficient data in <waypoint> along the course.` line and its `depth_gap` rows appear as before, with the plan still offered.
 
 
