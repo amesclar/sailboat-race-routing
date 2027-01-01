@@ -106,12 +106,16 @@ outside the app — a renamed copy, a screenshot, a plain text file — the sect
 tester does the outside-app work first, then the in-app **Initial app state**. Do not put preparation
 between **Initial app state** and step 1 (SCRUM-1293).
 
-**A step that needs data loads it.** A **System setup** names the data labels and the stack start,
-and carries no `./dev data load` command. The first step that uses a data set runs
-`./dev data load <id>` in its **Action**, before the action that uses it; the load prints the path
-or file to choose in the page. A set the whole section uses is loaded once, in the step that first
-uses it, usually step 1; later steps use the data already loaded. When a step needs a different set
-— another course, or a file that overrides the last — that step runs its own load. The `<id>` is a
+**Two blocks in a setup: stack, then data.** A **System setup** paragraph holds the data label, the
+stack start and the version check in short form: `**System setup:** `Imported from <file>.gpx`.
+Start stack: `./dev down -v; ./dev reset; ./dev version` (or `./dev up` when the checkout is
+current). Expected: versions match; a mismatch is a stop test and goes to triage.` A **Data for load**
+paragraph directly after it names the load for the set the whole section uses, or says `needs no
+test data set`: `**Data for load:** `./dev data load <id>` prints the path to choose in the page.` A step
+that needs a different set runs its own `./dev data load <id>` in its **Action**, before the action
+that uses it; the load prints the path or file to choose in the page. A set the whole section uses
+is loaded once; later steps use the data already loaded. When a step needs a different set —
+another course, or a file that overrides the last — that step runs its own load. The `<id>` is a
 set id in `fixtures/data/manifest.json`; `./dev data list` names every set (SCRUM-1076).
 
 **File picker actions stay together.** When a step opens a file picker, the Action says to open it,
@@ -756,10 +760,9 @@ SCRUM-738 and SCRUM-1018 in SCRUM-1193.
 
 **Goal:** Show that the plan names its model and data date, on screen and on paper.
 
-**System setup:** `San Juan Islands, 7–8 November 2026, recorded`: `./dev up --recorded` and `./dev data load san-juan-conditions-2026-11-07` (the committed weekend, no network). The course
-is `Imported from san-juan-offshore.gpx`: `./dev data load san-juan-offshore`, which prints its GPX path once the
-stack runs. The version check passes (`./dev version` agrees with the page footer and the checkout); a version
-mismatch is a stop test and goes to triage.
+**System setup:** `San Juan Islands, 7–8 November 2026, recorded`. Start stack: `./dev down -v; ./dev up --recorded; ./dev version` (or `./dev up --recorded` when the recorded stack is current). Expected: versions match (`./dev version` agrees with the page footer and the checkout); a mismatch is a stop test and goes to triage.
+
+**Data for load:** `./dev data load san-juan-conditions-2026-11-07; ./dev data load san-juan-offshore` — the first confirms the committed weekend is served (no network); the second prints the GPX path for `Imported from san-juan-offshore.gpx` once the stack runs.
 
 **Initial app state:** Open the run page on 5173. Open DevTools on its **Network** tab and keep it
 open, so it records the requests. Press **Plan Setup** and, if the **Race** card
@@ -3811,9 +3814,9 @@ covered by `apps/web/src/RunPage.test.tsx` and `apps/web/src/sailNames.test.ts`.
 
 **Goal:** Show that the wind is read at each leg's place and time and the leg carries both ends.
 
-**System setup:** `San Juan Islands, 7–8 November 2026, recorded`. Start the stack on the branch under test with `./dev down -v; git switch <branch>; git pull --ff-only; ./dev up --recorded; ./dev version`, where `<branch>` is the testing branch that `./dev reset` follows (or `develop` when no round is open). The version check passes (`./dev version` agrees with the page footer and
-the checkout); a mismatch between the checkout and the page is a stop test and goes to triage. Load the conditions with `./dev data load san-juan-conditions-2026-11-07`; the load confirms the conditions are already served. Course:
-`Imported from san-juan-6-marks.gpx`: `./dev data load san-juan-6-marks`.
+**System setup:** `San Juan Islands, 7–8 November 2026, recorded`. Start stack on the branch under test: `./dev down -v; git switch <branch>; git pull --ff-only; ./dev up --recorded; ./dev version`, where `<branch>` is the testing branch that `./dev reset` follows (or `develop` when no round is open). Expected: versions match (`./dev version` agrees with the page footer and the checkout); a mismatch is a stop test and goes to triage.
+
+**Data for load:** `./dev data load san-juan-conditions-2026-11-07; ./dev data load san-juan-6-marks` — the first confirms the conditions are already served; the second prints the GPX path for `Imported from san-juan-6-marks.gpx`.
 
 **Initial app state:** open the run page on 5173 and open **Plan Setup**. Press **Save the race** in the **Race** card. Press **Upload GPX**, then **Marks for course** and choose the path the course command printed (answer **Replace them** if asked). Choose `J/120 - Generic` in **Boat and polar**, set the start in **Start** to 7 November 2026, 10:00, and leave **Plan Setup** open. Open DevTools on its **Network** tab.
 
@@ -3955,7 +3958,9 @@ Covered by `apps/web/src/Schedule.test.tsx`.
 
 **Goal:** Show that Print warns when a mark is off the sheet and Show all marks brings it back.
 
-**System setup:** `san-juan-1025-plan — a sail change at a mark`. Start the stack with `./dev down -v; ./dev up --recorded; ./dev version`. `./dev version` checks live weather and needs the network. The version check passes (`./dev version` agrees with the page footer and the checkout); a mismatch between the checkout and the page is a stop test and goes to triage. Then run `./dev data load san-juan-1025-plan`; the load posts the course and the saved plan to the running stack.
+**System setup:** `san-juan-1025-plan — a sail change at a mark`. Start stack: `./dev down -v; ./dev up --recorded; ./dev version` (or `./dev up --recorded` when the recorded stack is current). Expected: versions match (`./dev version` agrees with the page footer and the checkout); a mismatch is a stop test and goes to triage.
+
+**Data for load:** `./dev data load san-juan-1025-plan` posts the course and the saved plan to the running stack.
 
 **Initial app state:** open the run page on 5173 and press **Plan Results** in the top bar; under **Saved plans** open `san-juan-1025-plan — a sail change at a mark` so **Print the plan (map and tables)** is in the drawer.
 
@@ -4056,10 +4061,9 @@ the water is the eye check above. The SCRUM-1368 retest covers the same zero-dri
 
 **Goal:** Show that `./dev down -v` removes the store and passes other flags to compose. This check needs no test data set.
 
-**System setup:** `San Juan Islands, 7–8 November 2026, recorded`: `./dev up --recorded`. A terminal in the repository root and a fresh
-seeded store with its three boats. The boat the tester adds is the mark that says whether the store survived; no set
-is loaded. The version check passes (`./dev version` agrees with the page footer and the checkout); a version mismatch
-is a stop test and goes to triage.
+**System setup:** `San Juan Islands, 7–8 November 2026, recorded`. Start stack: `./dev down -v; ./dev up --recorded; ./dev version` (or `./dev up --recorded` when the recorded stack is current). Expected: versions match (`./dev version` agrees with the page footer and the checkout); a mismatch is a stop test and goes to triage.
+
+**Data for load:** This check needs no test data set. Use a terminal in the repository root and a fresh seeded store with its three boats; the boat the tester adds is the mark that says whether the store survived.
 
 **Initial app state:** open the run page on 5173, open **Plan Setup**, and press **Save the race** in the **Race** card (Boat and polar shows only after a race exists); wait for the chart to paint. The boat list starts with the three seeded boats. The steps restart the stack with `./dev down` and `./dev up --recorded`.
 
@@ -4506,7 +4510,9 @@ Covered by `apps/api/tests/test_waypoints_contract.py`, `apps/api/tests/test_pla
 
 **Goal:** Show that the chart marks roundings by shape, line marks by their line, and gives the symbol key for marks, waypoints and sail changes.
 
-**System setup:** `Imported from day-1-long.gpx`. Start the stack with `./dev down -v; ./dev up --recorded; ./dev version`. The version check passes (`./dev version` agrees with the page footer and the checkout); a mismatch between the checkout and the page is a stop test and goes to triage.
+**System setup:** `Imported from day-1-long.gpx`. Start stack: `./dev down -v; ./dev up --recorded; ./dev version` (or `./dev up --recorded` when the recorded stack is current). Expected: versions match (`./dev version` agrees with the page footer and the checkout); a mismatch is a stop test and goes to triage.
+
+**Data for load:** `./dev data load day-1-long` runs in step 1 and prints the GPX path to choose in the page; a later step loads `small-clean-course`.
 
 **Initial app state:** open the run page on 5173 and open **Plan Setup**. Press **Save the race** in the **Race** card. The chart holds no course yet; step 1 loads and imports it.
 
@@ -4532,7 +4538,9 @@ Covered by `apps/web/src/markSymbol.test.ts`, `apps/web/src/SymbolKey.test.tsx`,
 
 **Goal:** Show that the planner treats marks as constraints, draws the plan as a track through waypoint circles, and names the waypoint kinds.
 
-**System setup:** `Imported from san-juan-offshore.gpx`. Start the stack with `./dev down -v; ./dev up --recorded; ./dev version`. The version check passes (`./dev version` agrees with the page footer and the checkout); a mismatch between the checkout and the page is a stop test and goes to triage.
+**System setup:** `Imported from san-juan-offshore.gpx`. Start stack: `./dev down -v; ./dev up --recorded; ./dev version` (or `./dev up --recorded` when the recorded stack is current). Expected: versions match (`./dev version` agrees with the page footer and the checkout); a mismatch is a stop test and goes to triage.
+
+**Data for load:** `./dev data load san-juan-offshore` runs in step 1 and prints the GPX path to choose in the page.
 
 **Initial app state:** open the run page on 5173 and open **Plan Setup**. Press **Save the race** in the **Race** card, choose `J/120 - Generic` in **Boat and polar**, and set the start in **Start** to 7 November 2026. The chart holds no course yet; step 1 loads and imports it.
 
@@ -4552,7 +4560,9 @@ Covered by `apps/api/tests/test_waypoints_contract.py`, `apps/api/tests/test_way
 
 **Goal:** Show that waypoint edits collect until Replan, lock the moved waypoint, and that moving a mark asks before the course changes.
 
-**System setup:** `Imported from san-juan-offshore.gpx`. Start the stack with `./dev down -v; ./dev up --recorded; ./dev version`. The version check passes (`./dev version` agrees with the page footer and the checkout); a mismatch between the checkout and the page is a stop test and goes to triage.
+**System setup:** `Imported from san-juan-offshore.gpx`. Start stack: `./dev down -v; ./dev up --recorded; ./dev version` (or `./dev up --recorded` when the recorded stack is current). Expected: versions match (`./dev version` agrees with the page footer and the checkout); a mismatch is a stop test and goes to triage.
+
+**Data for load:** `./dev data load san-juan-offshore` runs in step 1 and prints the GPX path to choose in the page.
 
 **Initial app state:** open the run page on 5173 and open **Plan Setup**. Press **Save the race** in the **Race** card, choose `J/120 - Generic` in **Boat and polar**, and set the start in **Start** to 7 November 2026. The chart holds no course yet; step 1 loads and imports it.
 
@@ -4590,7 +4600,9 @@ Covered by `apps/web/src/waypoints.test.ts`, `apps/web/src/MarkModal.test.tsx`, 
 
 **Goal:** Show that a waypoint added on the track takes the next free WPnn id, keeps that id through edits, and no generated waypoint reuses it.
 
-**System setup:** `Imported from small-clean-course.gpx`. Start the stack with `./dev down -v; ./dev up --recorded; ./dev version`. The version check passes (`./dev version` agrees with the page footer and the checkout); a mismatch between the checkout and the page is a stop test and goes to triage.
+**System setup:** `Imported from small-clean-course.gpx`. Start stack: `./dev down -v; ./dev up --recorded; ./dev version` (or `./dev up --recorded` when the recorded stack is current). Expected: versions match (`./dev version` agrees with the page footer and the checkout); a mismatch is a stop test and goes to triage.
+
+**Data for load:** `./dev data load small-clean-course` runs in step 1 and prints the GPX path to choose in the page.
 
 **Initial app state:** open the run page on 5173 and open **Plan Setup**. Press **Save the race** in the **Race** card, choose `J/120 - Generic` in **Boat and polar**, and set the start in **Start** to 7 November 2026. The chart holds no course yet; step 1 loads and imports it.
 
@@ -4610,7 +4622,9 @@ Covered by `apps/api/tests/test_waypoints_contract.py`, `apps/api/tests/test_way
 
 **Goal:** Show that a plan shows the baseline by default, offers a faster alternate through unknown-depth water with the warning, and treats unknown depth as a warning row in the route check.
 
-**System setup:** `Imported from san-juan-offshore.gpx`. Start the stack with `./dev down -v; ./dev up --recorded; ./dev version`. The version check passes (`./dev version` agrees with the page footer and the checkout); a mismatch between the checkout and the page is a stop test and goes to triage.
+**System setup:** `Imported from san-juan-offshore.gpx`. Start stack: `./dev down -v; ./dev up --recorded; ./dev version` (or `./dev up --recorded` when the recorded stack is current). Expected: versions match (`./dev version` agrees with the page footer and the checkout); a mismatch is a stop test and goes to triage.
+
+**Data for load:** `./dev data load san-juan-offshore` runs in step 1 and prints the GPX path to choose in the page; a later step loads `northern-century-2026`.
 
 **Initial app state:** open the run page on 5173 and open **Plan Setup**. Press **Save the race** in the **Race** card, choose `J/120 - Generic` in **Boat and polar**, and set the start in **Start** to 7 November 2026. The chart holds no course yet; step 1 loads and imports it.
 
@@ -4630,7 +4644,9 @@ No bundled course returns both depth plans yet, so step 3 waits for a course wit
 
 **Goal:** Show that each route-check row starts with the mark, waypoint or leg it is about, and that Move waypoint acts on that object.
 
-**System setup:** `Imported from small-land-crossing-course.gpx`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up` in place of `./dev reset` when the checkout is already current). `./dev version` checks live weather and needs the network. The version check passes (`./dev version` agrees with the page footer and the checkout); a mismatch between the checkout and the page is a stop test and goes to triage.
+**System setup:** `Imported from small-land-crossing-course.gpx`. Start stack: `./dev down -v; ./dev reset; ./dev version` (or `./dev up` when the checkout is current). Expected: versions match (`./dev version` agrees with the page footer and the checkout); a mismatch is a stop test and goes to triage.
+
+**Data for load:** `./dev data load small-land-crossing-course` runs in step 1 and prints the path to choose in the page.
 
 **Initial app state:** open the run page on 5173 and open **Plan Setup**. Press **Save the race** in the **Race** card, choose `J/120 - Generic` in **Boat and polar**, and set the start in **Start** to a time today that has wind. The chart holds no course yet; step 1 loads and imports it.
 
@@ -4650,7 +4666,9 @@ Covered by `apps/api/tests/test_validation_api.py`, `apps/web/src/validation.tes
 
 **Goal:** Show that GPX, CSV and print show marks as marks, waypoints as waypoints, and carry the depth warning while the alternate is shown.
 
-**System setup:** `Imported from san-juan-offshore.gpx`. Start the stack with `./dev down -v; ./dev up --recorded; ./dev version`. The version check passes (`./dev version` agrees with the page footer and the checkout); a mismatch between the checkout and the page is a stop test and goes to triage.
+**System setup:** `Imported from san-juan-offshore.gpx`. Start stack: `./dev down -v; ./dev up --recorded; ./dev version` (or `./dev up --recorded` when the recorded stack is current). Expected: versions match (`./dev version` agrees with the page footer and the checkout); a mismatch is a stop test and goes to triage.
+
+**Data for load:** `./dev data load san-juan-offshore` runs in step 1 and prints the GPX path to choose in the page.
 
 **Initial app state:** open the run page on 5173 and open **Plan Setup**. Press **Save the race** in the **Race** card, choose `J/120 - Generic` in **Boat and polar**, and set the start in **Start** to 7 November 2026. The chart holds no course yet; step 1 loads and imports it.
 
@@ -4690,7 +4708,9 @@ Covered by `apps/api/tests/test_evaluate.py` for the current gap and by `scripts
 
 **Goal:** Show that the footer's version button and the Feedback **Copy version** button paste the same triage block, which names the state at the moment of the press.
 
-**System setup:** `Imported from small-clean-course.gpx`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up` in place of `./dev reset` when the checkout is already current). `./dev version` checks live weather and needs the network. The version check passes (`./dev version` agrees with the page footer and the checkout); a mismatch between the checkout and the page is a stop test and goes to triage. Then run `./dev data load small-clean-course`; the load prints the path or files to choose in the page.
+**System setup:** `Imported from small-clean-course.gpx`. Start stack: `./dev down -v; ./dev reset; ./dev version` (or `./dev up` when the checkout is current). Expected: versions match (`./dev version` agrees with the page footer and the checkout); a mismatch is a stop test and goes to triage.
+
+**Data for load:** `./dev data load small-clean-course` prints the path or files to choose in the page.
 
 **Initial app state:** Open the run page on 5173. On a fresh store there is no race and the store
 seeds three boats, each with its class table: in **Plan Setup**, press **Save the race** in the
@@ -4727,7 +4747,9 @@ Covered by `apps/web/src/versionInfo.test.ts`, `apps/web/src/App.test.tsx`,
 
 **Goal:** Show that the top bar has one row of controls in one style, with the Plan Setup words and icon, the Plan Results performance icon, and the Feedback and Settings titles.
 
-**System setup:** `Imported from small-clean-course.gpx`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up` in place of `./dev reset` when the checkout is already current). `./dev version` checks live weather and needs the network. The version check passes (`./dev version` agrees with the page footer and the checkout); a mismatch between the checkout and the page is a stop test and goes to triage. Then run `./dev data load small-clean-course`; the load command prints the GPX path to choose in the page.
+**System setup:** `Imported from small-clean-course.gpx`. Start stack: `./dev down -v; ./dev reset; ./dev version` (or `./dev up` when the checkout is current). Expected: versions match (`./dev version` agrees with the page footer and the checkout); a mismatch is a stop test and goes to triage.
+
+**Data for load:** `./dev data load small-clean-course` prints the GPX path to choose in the page.
 
 **Initial app state:** Open the run page on 5173 on a desktop window.
 
@@ -4823,7 +4845,9 @@ Not repeated here: clicking the track line, the mark and waypoint dialogs, conve
 
 **Goal:** Show that Plan Results leaves more chart visible by default, that its left-edge grip is easy to grab, and that its width limits still hold.
 
-**System setup:** `san-juan-1025-plan — a sail change at a mark`. Start the stack with `./dev down -v; ./dev up --recorded; ./dev version`. `./dev version` checks live weather and needs the network. The version check passes (`./dev version` agrees with the page footer and the checkout); a mismatch between the checkout and the page is a stop test and goes to triage. Then run `./dev data load san-juan-1025-plan`; the load posts the course and the saved plan to the running stack.
+**System setup:** `san-juan-1025-plan — a sail change at a mark`. Start stack: `./dev down -v; ./dev up --recorded; ./dev version` (or `./dev up --recorded` when the recorded stack is current). Expected: versions match (`./dev version` agrees with the page footer and the checkout); a mismatch is a stop test and goes to triage.
+
+**Data for load:** `./dev data load san-juan-1025-plan` posts the course and the saved plan to the running stack.
 
 **Initial app state:** open the run page on 5173 in a desktop window at 1440 × 900, press **Plan Results** in the top bar, and under **Saved plans** open `san-juan-1025-plan — a sail change at a mark`.
 
@@ -4863,7 +4887,9 @@ Not repeated here: clicking the track line, the mark and waypoint dialogs, conve
 
 **Goal:** Show that Upload GPX and Download are pulldowns with the agreed choices, that a file is checked before an upload of marks, and that downloads ask before a one-object file and carry the agreed messages and names.
 
-**System setup:** `Imported from small-clean-course.gpx`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up` in place of `./dev reset` when the checkout is already current). `./dev version` checks live weather and needs the network. The version check passes (`./dev version` agrees with the page footer and the checkout); a mismatch between the checkout and the page is a stop test and goes to triage.
+**System setup:** `Imported from small-clean-course.gpx`. Start stack: `./dev down -v; ./dev reset; ./dev version` (or `./dev up` when the checkout is current). Expected: versions match (`./dev version` agrees with the page footer and the checkout); a mismatch is a stop test and goes to triage.
+
+**Data for load:** `./dev data load small-clean-course` runs in step 1 and prints the GPX path to choose in the page.
 
 **Initial app state:** open the run page on 5173, press **Plan Setup**, and if the **Race** card shows, press **Save the race**. The chart holds no course yet; step 1 loads and uploads it.
 
@@ -4900,7 +4926,9 @@ Covered by `apps/web/src/GpxImport.test.tsx`, `apps/web/src/gpxExport.test.ts`, 
 
 **Goal:** Show that the top bar controls and their hover text, the weather model selector and the weather grid, the footer weather facts, the mark rounding arcs and the cleared place search match the agreed 0.2.8 design.
 
-**System setup:** `Imported from san-juan-offshore.gpx`. Start the stack with `./dev down -v; ./dev reset; ./dev version` (or `./dev up` in place of `./dev reset` when the checkout is already current). `./dev version` checks live weather and needs the network. The version check passes (`./dev version` agrees with the page footer and the checkout); a mismatch between the checkout and the page is a stop test and goes to triage.
+**System setup:** `Imported from san-juan-offshore.gpx`. Start stack: `./dev down -v; ./dev reset; ./dev version` (or `./dev up` when the checkout is current). Expected: versions match (`./dev version` agrees with the page footer and the checkout); a mismatch is a stop test and goes to triage.
+
+**Data for load:** `./dev data load san-juan-offshore` runs in step 1 and prints the GPX path to choose in the page; a later step loads `san-juan-1025-plan`.
 
 **Initial app state:** open the run page on 5173 at 1440 × 900 on the live stack. Open DevTools on its **Network** tab. The chart holds no course yet; step 1 loads and plans it.
 
@@ -4932,7 +4960,9 @@ Covered by `apps/web/src/TopBar.test.tsx`, `apps/web/src/FooterBar.test.tsx`, `a
 
 **Goal:** Show that the Plan Results schedule has one row per point, one legend and one warning style, the saved plans row and save checks, and the inline model note on an older saved plan.
 
-**System setup:** `san-juan-1025-plan — a sail change at a mark`. Start the stack with `./dev down -v; ./dev up --recorded; ./dev version` (or `./dev up --recorded` in place of the down and up pair when the recorded stack is already current). `./dev version` checks live weather and needs the network. The version check passes (`./dev version` agrees with the page footer and the checkout); a mismatch between the checkout and the page is a stop test and goes to triage.
+**System setup:** `san-juan-1025-plan — a sail change at a mark`. Start stack: `./dev down -v; ./dev up --recorded; ./dev version` (or `./dev up --recorded` when the recorded stack is current). Expected: versions match (`./dev version` agrees with the page footer and the checkout); a mismatch is a stop test and goes to triage.
+
+**Data for load:** `./dev data load san-juan-1025-plan` runs in step 1 and posts the course and the saved plan; a later step loads `san-juan-offshore`.
 
 **Initial app state:** open the run page on 5173 at 1440 × 900, press **Plan Results** in the top bar, and under **Saved plans** open `san-juan-1025-plan — a sail change at a mark`.
 
