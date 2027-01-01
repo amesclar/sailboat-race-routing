@@ -23,10 +23,18 @@ describe("a call that never answers (SCRUM-878)", () => {
     );
   });
 
-  it("passes any other failure through unchanged", async () => {
+  it("shows a plain sentence when the request cannot reach the server (SCRUM-1503)", async () => {
     vi.stubGlobal("fetch", () => Promise.reject(new TypeError("Failed to fetch")));
 
-    await expect(request("/api/v1/gone")).rejects.toThrow("Failed to fetch");
+    await expect(request("/api/v1/gone")).rejects.toThrow(
+      "Could not reach the server. Check your connection and try again.",
+    );
+  });
+
+  it("passes any other failure through unchanged", async () => {
+    vi.stubGlobal("fetch", () => Promise.reject(new Error("something else")));
+
+    await expect(request("/api/v1/gone")).rejects.toThrow("something else");
   });
 
   it("waits a minute by default", () => {

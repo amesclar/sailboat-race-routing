@@ -466,6 +466,13 @@ async function send(url: string, init?: RequestInit, timeoutMs = REQUEST_TIMEOUT
     if (reason instanceof DOMException && reason.name === "TimeoutError") {
       throw new Error("The API did not answer in time. Try again.", { cause: reason });
     }
+    // A fetch that never reached the server (offline, blocked, DNS) rejects with a TypeError such
+    // as "Failed to fetch". The crew gets a sentence it can act on instead (SCRUM-1503).
+    if (reason instanceof TypeError) {
+      throw new Error("Could not reach the server. Check your connection and try again.", {
+        cause: reason,
+      });
+    }
     throw reason;
   }
 }
