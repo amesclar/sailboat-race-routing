@@ -58,7 +58,8 @@ The redesign makes two objects:
   | Finish | the same line with a checkered flag, labelled **Finish** and `Mnn` |
   | Log line | a thin dashed line, labelled with the name, `Mnn` and a clock glyph |
   | Comment on a mark | a small amber dot badge beside the symbol (the shape now carries the side only) |
-  | Waypoint (`start`, `tack`, `gybe`, `user`) | a small circle with its id `WPnn` |
+  | Waypoint (`start`, `user`) | a small circle with its id `WPnn` |
+  | Tack or gybe | no marker and no `WPnn` label; the track turns at the point (SCRUM-1514) |
   | Sail change | a star with its id `WPnn` |
   | User-moved waypoint | a lock glyph badge on the waypoint symbol |
 
@@ -66,11 +67,13 @@ The redesign makes two objects:
   lock badge at `0.65rem`) so they read at 100% zoom; selected and pending rings stay as before.
   When a waypoint shares a position with a course mark, the mark stays at the point and the
   waypoint is offset `26 px` below it with a thin leader line back to the point. When a
-  sail-change star shares a position with a tack or gybe circle, the circle stays at the point and
-  the star takes the next slot, with the same leader. Coordinates and the mark and waypoint data
-  do not change. The selected, pending and locked states remain on the offset symbol.
+  sail-change star shares a position with a course mark, the star takes the next slot, with the
+  same leader. Coordinates and the mark and waypoint data do not change. The selected, pending
+  and locked states remain on the offset symbol.
 
-  Tack and gybe waypoints have no own glyph; they use the waypoint circle. A line is drawn across
+  Tack and gybe waypoints draw no chart marker and no `WPnn` label (SCRUM-1514): the track turns
+  at the point, and the schedule and the tack and gybe key record them. They stay in the plan
+  data, the print view and the exports. A line is drawn across
   the course through the mark's point. Storing the two ends of an SI line is a later refinement.
 - **No line connects the marks.** The course is not a drawn route. The only drawn line is the
   plan's track.
@@ -320,7 +323,9 @@ Total 38 points for T1 to T7.
 - **Roles and symbols:** accepted. Start, finish and log marks are not rounded; the rounding
   sentence names the clock glyph for log marks and points to the symbols table.
 - **Symbols and waypoint glyphs:** accepted. A circle is every waypoint (start, tack, gybe, user);
-  a star is a sail change. Tack and gybe have no own glyph.
+  a star is a sail change. Tack and gybe have no own glyph. Changed 31 December 2026 by
+  SCRUM-1514: tacks and gybes draw no waypoint marker or `WPnn` label; the track turns at the
+  point. Start and user waypoints keep the circle, and sail changes keep the star.
 - **Track-line click:** adds a locked user-moved waypoint at once. No alert, no yes/no prompt, no
   replan. The user adds or moves several waypoints, then presses **Replan**.
 - **Depth plans:** baseline = fastest plan in known-depth water, shown by default; alternate =

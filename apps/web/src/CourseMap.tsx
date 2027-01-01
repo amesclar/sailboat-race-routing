@@ -48,7 +48,7 @@ import { DEFAULT_WEATHER_LAYERS, type WeatherGrid, type WeatherLayers } from "./
 import { drawWeatherGrid } from "./weatherGridLayer";
 import { findingForMark } from "./validation";
 import type { Boat } from "./timeline";
-import { labels, type PlanWaypoint, type Position } from "./waypoints";
+import { chartWaypoints, labels, type PlanWaypoint, type Position } from "./waypoints";
 import { leaderElement, waypointOffsets } from "./markerLayout";
 import type { SailChange } from "./printing";
 import type { CourseMapProps } from "./courseMapProps";
@@ -163,13 +163,8 @@ export function CourseMap({
   // A plan waypoint of kind sail_change is the star symbol; the old leg chips stand in only when
   // the plan response carries no waypoints yet.
   const hasSailWaypoints = waypoints.some((waypoint) => waypoint.kind === "sail_change");
-  const visibleWaypoints = useMemo(
-    () =>
-      waypoints.filter(
-        (waypoint) => waypoint.kind !== "sail_change" || showSails,
-      ),
-    [waypoints, showSails],
-  );
+  // Tacks and gybes draw no waypoint marker: the track turns at the point (SCRUM-1514).
+  const visibleWaypoints = useMemo(() => chartWaypoints(waypoints, showSails), [waypoints, showSails]);
   const visibleSailChanges = hasSailWaypoints ? NO_SAIL_CHANGES : sailChanges;
   // The click handler is registered once; these keep it pointing at the current course and chart
   // without tearing the map down on every edit.

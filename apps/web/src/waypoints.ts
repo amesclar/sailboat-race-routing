@@ -106,6 +106,23 @@ export function planWaypoints(plan: unknown): PlanWaypoint[] {
   return parsed.sort((left, right) => left.order - right.order);
 }
 
+/**
+ * The plan waypoints the chart marks with a circle or a star (SCRUM-1423, SCRUM-1514). Tacks and
+ * gybes are turns of the track: they stay in the plan data but draw no marker and no `WPnn`
+ * label. Sail-change stars follow the Sail changes toggle.
+ */
+export function chartWaypoints(
+  waypoints: readonly PlanWaypoint[],
+  showSails: boolean,
+): PlanWaypoint[] {
+  return waypoints.filter(
+    (waypoint) =>
+      waypoint.kind !== "tack" &&
+      waypoint.kind !== "gybe" &&
+      (waypoint.kind !== "sail_change" || showSails),
+  );
+}
+
 const EARTH_RADIUS_NM = 3440.065;
 
 /**
