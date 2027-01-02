@@ -4657,9 +4657,9 @@ No bundled course returns both depth plans yet, so step 3 waits for a course wit
 
 1. **The row names the leg first.**
    **Action:** Run `./dev data load small-land-crossing-course`, press **Upload GPX**, then **Marks for course**, choose the path the load printed (answer **Replace them** if asked), press **Plan the route**, close the schedule drawer with its **×**, and read the Route check list.
-   **Expected:** each finding row starts with the object in bold, such as `Leg 2` for the land and shallow-water finding, before the level marker, code and message. Every row has a **Move waypoint** button.
+   **Expected:** each finding row starts with the object in bold, such as `Leg 2` for the land finding, before the level marker, code and message. Every row has a **Move waypoint** button.
 2. **Move waypoint on a leg selects its nearest waypoint.**
-   **Action:** Press **Move waypoint** on the `Leg 1` row, look at the chart, drag the selected waypoint circle, then press **Replan**.
+   **Action:** Press **Move waypoint** on the `Leg 2` row, look at the chart, drag the selected waypoint circle, then press **Replan**.
    **Expected:** the press selects the nearest waypoint circle on that leg and marks the row; the drag locks the waypoint as a pending edit, and **Replan** solves again through it. A finding on a waypoint itself starts its row with that `WPnn` id.
 3. **Move waypoint on a mark starts a mark move.**
    **Action:** Open **Plan Setup**, run `./dev data load day-1-long`, import the path the load prints (answer **Replace them** if asked), close **Plan Setup** with **Done**, and press **Check** in the Route check panel. If the check names a mark, press **Move waypoint** on that row.
