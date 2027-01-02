@@ -99,7 +99,7 @@ RTC_DIR = ROOT / "fixtures" / "data" / "courses" / "round-the-county-2026"
 
 
 def test_every_round_the_county_mark_is_in_water() -> None:
-    """The four Round the County files hold no mark on a land cell of the shipped grid (SCRUM-1395)."""
+    """The four Round the County files hold no mark on a land cell of the shipped grid."""
     land = land_mask.load()
     assert land is not None
     files = sorted(RTC_DIR.glob("*.gpx"))
