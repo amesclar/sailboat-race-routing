@@ -587,6 +587,100 @@ def test_both_sources_are_named_in_the_answer() -> None:
     )
 
 
+# --- marks on land (SCRUM-1135) ---------------------------------------------------------------
+
+
+LAND_ATOL = Obstacle(
+    name="Synthetic land atoll",
+    kind="land",
+    ring=((48.60, -122.72), (48.60, -122.68), (48.64, -122.68), (48.64, -122.72)),
+    holes=(((48.61, -122.71), (48.61, -122.69), (48.63, -122.69), (48.63, -122.71)),),
+)
+LAND_ATOL_SET = ObstacleSet(
+    source="synthetic land polygons for the tests",
+    retrieved_at=datetime(2026, 12, 6, tzinfo=UTC),
+    obstacles=(LAND_ATOL,),
+)
+
+
+def test_a_mark_inside_the_land_grid_is_blocked_at_the_mark() -> None:
+    """A mark the grid calls land is a blocking finding at the mark itself (SCRUM-1135)."""
+    marks = (RoundMark(name="Green 3", position=(48.61, -122.71), label="M03"),)
+    validation = _check(
+        [(48.45, -122.90), (48.46, -122.90)], obstacles=None, mask=RECTANGLE, marks=marks
+    )
+    finding = _only(validation, "mark_on_land")
+    assert finding.level == "blocking"
+    assert finding.subject == "Green 3"
+    assert finding.message == "M03 is on land."
+    assert finding.latitude == pytest.approx(48.61, abs=1e-9)
+    assert finding.longitude == pytest.approx(-122.71, abs=1e-9)
+    assert RECTANGLE.source in finding.evidence
+    assert "M03 (Green 3)" in finding.evidence
+    assert finding.anchor.id == "M03"
+    assert finding.anchor.kind == "mark"
+
+
+def test_a_mark_inside_a_land_polygon_is_blocked_at_the_mark() -> None:
+    """A mark inside a land polygon outside its holes is blocking, naming the polygon."""
+    marks = (RoundMark(name="Green 3", position=(48.605, -122.715)),)
+    validation = _check([(48.45, -122.90), (48.46, -122.90)], obstacles=LAND_ATOL_SET, marks=marks)
+    finding = _only(validation, "mark_on_land")
+    assert finding.subject == "Green 3"
+    assert finding.message == "Green 3 is on land."
+    assert "land polygon at Synthetic land atoll" in finding.evidence
+    assert finding.anchor.id == "M01"
+
+
+def test_a_mark_inside_a_hole_in_a_land_polygon_is_not_blocked() -> None:
+    """Water inside a land polygon's hole is water: a mark there is not on land."""
+    marks = (RoundMark(name="Green 3", position=(48.62, -122.70)),)
+    validation = _check([(48.45, -122.90), (48.46, -122.90)], obstacles=LAND_ATOL_SET, marks=marks)
+    assert "mark_on_land" not in _codes(validation)
+
+
+def test_a_mark_called_land_by_both_sources_gives_one_finding() -> None:
+    """The grid and a land polygon agree: one blocking row, with both sources behind Why."""
+    marks = (RoundMark(name="Green 3", position=(48.605, -122.715), label="M03"),)
+    validation = _check(
+        [(48.45, -122.90), (48.46, -122.90)], obstacles=LAND_ATOL_SET, mask=RECTANGLE, marks=marks
+    )
+    finding = _only(validation, "mark_on_land")
+    assert "land polygon at Synthetic land atoll" in finding.evidence
+    assert RECTANGLE.source in finding.evidence
+    assert finding.evidence.index("land polygon") < finding.evidence.index(RECTANGLE.source)
+
+
+def test_a_mark_on_the_shoreline_gives_no_crosses_land_row() -> None:
+    """A mark staked in the land cell is reported once, at the mark, not once per leg."""
+    marks = (RoundMark(name="Green 3", position=(48.61, -122.71), label="M02"),)
+    validation = _check(
+        [(48.61, -122.75), (48.61, -122.71), (48.61, -122.68)],
+        obstacles=None,
+        mask=RECTANGLE,
+        marks=marks,
+    )
+    assert "crosses_land" not in _codes(validation)
+    finding = _only(validation, "mark_on_land")
+    assert finding.anchor.id == "M02"
+
+
+def test_a_course_with_every_mark_in_water_has_no_mark_on_land() -> None:
+    """All marks in water: no mark_on_land row, and the check stays clear."""
+    marks = (
+        RoundMark(name="Start", position=(48.55, -122.80), label="M01"),
+        RoundMark(name="Finish", position=(48.56, -122.79), label="M02"),
+    )
+    validation = _check(
+        [(48.55, -122.80), (48.56, -122.79)],
+        obstacles=LAND_ATOL_SET,
+        mask=RECTANGLE,
+        marks=marks,
+    )
+    assert "mark_on_land" not in _codes(validation)
+    assert validation.ok is True
+
+
 # --- reading the polygon file -----------------------------------------------------------------
 
 
