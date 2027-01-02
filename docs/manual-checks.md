@@ -4880,9 +4880,9 @@ Not repeated here: clicking the track line, the mark and waypoint dialogs, conve
 2. **Opening a plan moves the time bar to the plan start.**
    **Action:** After the plan from step 1, read the footer time bar and the Conditions readout.
    **Expected:** the time bar has moved to the plan's start hour (7 November 2026, 10:00): the **Now** step counts from 7 November 2026, 10:00, and the Conditions readout shows the wind and current for that hour.
-3. **A gap at the plan hour is still named.**
-   **Action:** Open **Plan Setup**, set **Start** to 9 November 2026, 10:00 (outside the recorded weekend), press **Plan the route**, and read the **Route check** card.
-   **Expected:** the Route check card names the missing series: `No data for: wind and current series.`
+3. **An out-of-range hour is refused by name.**
+   **Action:** Open **Plan Setup**, set **Start** to 7 November 2017, 10:00 (before the free archives begin), read the error, then press **Plan the route**.
+   **Expected:** the error reads `2017-11-07 is before 2018-01-01, where the free archives begin`; the plan is refused with the same reason, no schedule opens and no plan is on the chart. The `No data for: wind and current series.` line is not checked here on the live stack; the tests cover it.
 4. **Depth gaps keep their own line.**
    **Action:** Close **Plan Setup** if it is open, drag one mark on the chart to south of the recorded water near 47.0 N, 122.5 W, and press **Check again** in the **Route check** card; read the card.
    **Expected:** the `Plan Setup had insufficient data in <waypoint> along the course.` line and its `depth_gap` rows appear as before, with the plan still offered.
