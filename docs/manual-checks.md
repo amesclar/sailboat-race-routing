@@ -4994,3 +4994,22 @@ Covered by `apps/web/src/TopBar.test.tsx`, `apps/web/src/FooterBar.test.tsx`, `a
    **Expected:** leg 2 is a beat; the track tacks inside the polar's 52° upwind edge and no leg sails a heading inside the edge straight into the wind; the tack waypoints on leg 2 sit on the track and their count matches `Tacks n · Gybes 0`; no leg is a straight chord mark to mark. ✅ / ❌ / ⚠️
 
 Covered by `apps/web/src/scheduleRows.test.ts`, `apps/web/src/Schedule.test.tsx`, `apps/web/src/RunDrawer.test.tsx`, `apps/web/src/SavedPlans.test.tsx` and `apps/api/tests/test_routing.py`.
+
+## SCRUM-1135 — a mark placed on land is a blocking finding
+
+**Goal:** Show that a course mark on land shows one blocking finding at the mark, and a course whose marks are all in water shows none.
+
+**System setup:** `Imported from small-clean-course.gpx`. Start stack: `./dev down -v; ./dev reset; ./dev version` (or `./dev up` when the checkout is current). Expected: versions match (`./dev version` agrees with the page footer and the checkout); a mismatch is a stop test and goes to triage.
+
+**Data for load:** `./dev data load small-clean-course` runs in step 1 and prints the GPX path to choose in the page.
+
+**Initial app state:** open the run page on 5173 and open **Plan Setup**. Press **Save the race** in the **Race** card, choose `J/120 - Generic` in **Boat and polar**, and set the start in **Start** to a time today that has wind. The chart holds no course yet; step 1 loads and imports it.
+
+1. **Water marks show no mark-on-land row.**
+   **Action:** Run `./dev data load small-clean-course`, press **Upload GPX**, then **Marks for course**, choose the path the load printed (answer **Replace them** if asked), close **Plan Setup** with **Done**, and press **Check** in the Route check panel.
+   **Expected:** the panel reads `No blocking findings` and no row has code `mark_on_land`.
+2. **A mark moved onto land is named.**
+   **Action:** Drag one mark on the chart to the middle of a nearby island, then press **Check again** in the Route check panel.
+   **Expected:** the panel shows one blocking finding at that mark whose object is the mark id (`Mnn`), code `mark_on_land` and message `<mark id> is on land.`; **Why** names the mark and the GLOBE v1.0 1 km land grid, and the summary line counts it (`1 blocking finding`).
+
+Covered by `apps/api/tests/test_constraints.py` and `apps/api/tests/test_validation_api.py`.

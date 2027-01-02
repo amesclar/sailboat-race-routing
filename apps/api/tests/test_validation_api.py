@@ -115,9 +115,11 @@ def test_a_route_across_the_synthetic_shoal_is_blocked_and_located(
     assert response.status_code == 200, response.text
     body = response.json()
     assert body["ok"] is False
-    # The shoal first, then the mark this route leaves five miles astern: both blocking.
+    # The shoal first, then the start mark on the land grid and the mark this route leaves five
+    # miles astern: all blocking (SCRUM-1135 added the mark-on-land row).
     assert [finding["code"] for finding in body["blocking"]] == [
         "crosses_shoal",
+        "mark_on_land",
         "mark_not_rounded",
     ]
     finding = body["blocking"][0]

@@ -58,6 +58,13 @@ Once an answer is in:
 Warnings never hide a blocking finding, and neither level gates an export: the check reports, and
 the exports keep their own confirmation gate.
 
+**A mark on land blocks at the mark (SCRUM-1135).** The leg check ignores a land run that
+touches a segment's end, so a mark inside an island was invisible. The check now tests each
+mark's own position against the land grid and against every land polygon outside its holes, and a
+mark either source calls land is one blocking `mark_on_land` finding at the mark, anchored to
+`Mnn`, with the source behind **Why**. A mark staked on the shoreline is reported once, at the mark,
+and not once per leg.
+
 **A stated side is obeyed before it is checked.** Since SCRUM-759 a routed plan passes a mark whose
 side the course states on that side, 0.02 NM off it rather than through it ([router.md](router.md)), so
 this panel's `rounding_side_mismatch` and `mark_not_rounded` rows are about a line the router did not
