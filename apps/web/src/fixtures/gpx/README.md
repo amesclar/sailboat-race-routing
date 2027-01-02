@@ -17,7 +17,7 @@ competitors. The decision they support is [docs/gpx-import.md](../../../../../do
 | `empty-track.gpx` | **Invented** for SCRUM-747. Not a recording of any race. | A well-formed GPX with no course in it, which is what a device writes when the log never started. |
 | `small-rounding-course.gpx` | **Invented** for SCRUM-916. Not a recording of any race. | Six marks over 4.79 nm in San Francisco Bay water the depth grid records, with the second leg drawn straight across Alcatraz and a charted shoal, so the straight chords and the routed line can be compared in one sitting. The file states no rounding side, because a GPX states none. |
 | `small-clean-course.gpx` | **Invented** for SCRUM-926 from the water the 2026 Round Whidbey course is sailed on. Not a recording of any race. | Five marks over 3.4 nm west of the north end of Whidbey, with every chord clear of the shipped land grid and of water shallower than a 2 m draft needs. A course the route check passes, for testing in seconds. |
-| `small-land-crossing-course.gpx` | **Invented** for SCRUM-926 from the same water. Not a recording of any race. | Five marks over 4.3 nm, with the leg from West mark to East mark drawn straight across an island, so the route check names land on one leg and the router has to go round. |
+| `small-land-crossing-course.gpx` | **Invented** for SCRUM-926 from the same water. Not a recording of any race. The Start and West mark were moved west into open water in SCRUM-1163 so every mark is in water. | Five marks over 4.9 nm, with the leg from West mark to East mark drawn straight across an island, so the route check names land on leg 2 and the router has to go round. |
 | `sample-gpx-course.gpx` | **Invented** for SCRUM-1201 from San Juan Islands water the shipped depth chart records. Not a recording of any race. | Five marks, each showing one rule of section 7: a plain comment sets no side, "leave the island to port" sets port, "keep to starboard" sets starboard, a comment naming both sides sets none and raises the warning for WP04, and a plain finish. Offered as the **Download sample GPX** file in the course card. |
 
 The crew's own file and this repository's own output are real. The two Round the County courses are
@@ -39,7 +39,7 @@ beyond that is claimed for any of them.
 | `empty-track.gpx` | `da9a8bc6b9804afbe35937867cbc60c9c65d03abca7861f0e0db6bda551ec5cb` |
 | `small-rounding-course.gpx` | `2fdc0af9b580a0a63020f1ee18d659b52315e7d58f52b6b1620f0b31fbe32bb2` |
 | `small-clean-course.gpx` | `d1c955ea8ae3d58440d9f712a75b6e44ec49babbe66f27424e3a59b57acf7cb7` |
-| `small-land-crossing-course.gpx` | `501a008547e4c91f946000e7d23392a064d632d47741403ff39a423998df951c` |
+| `small-land-crossing-course.gpx` | `97a0000a396d8f09277b86ed9c0b8bfce6b6cf6175a6bd3cf0e975edf09b8c4e` |
 | `sample-gpx-course.gpx` | `53f581221f43122142a773d4a105d0d5147915c308bee0c4d0a145cd03dc7130` |
 
 Check them from the repository root with:
@@ -55,7 +55,7 @@ ff36872c299a3a098cde7017fa52691b86fa999bbc5981219e5c4f927b387b95  plotter-track-
 da9a8bc6b9804afbe35937867cbc60c9c65d03abca7861f0e0db6bda551ec5cb  empty-track.gpx
 2fdc0af9b580a0a63020f1ee18d659b52315e7d58f52b6b1620f0b31fbe32bb2  small-rounding-course.gpx
 d1c955ea8ae3d58440d9f712a75b6e44ec49babbe66f27424e3a59b57acf7cb7  small-clean-course.gpx
-501a008547e4c91f946000e7d23392a064d632d47741403ff39a423998df951c  small-land-crossing-course.gpx
+97a0000a396d8f09277b86ed9c0b8bfce6b6cf6175a6bd3cf0e975edf09b8c4e  small-land-crossing-course.gpx
 53f581221f43122142a773d4a105d0d5147915c308bee0c4d0a145cd03dc7130  sample-gpx-course.gpx
 SUMS
 ```
