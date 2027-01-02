@@ -573,9 +573,10 @@
    "tickets": [
     "SCRUM-1078",
     "SCRUM-1421",
-    "SCRUM-1423"
+    "SCRUM-1423",
+    "SCRUM-1395"
    ],
-   "proves": "The Saturday full course: 12 marks in the SI's order, nine of them starboard roundings, the Iceberg Point line marked as a time to log and not a side to round, and the finish off Mosquito Pass. The SI scores it at 31.4 nm; its straight chords are 35.3 nm.",
+   "proves": "The Saturday full course: 12 marks in the SI's order, nine of them starboard roundings, the Iceberg Point line marked as a time to log and not a side to round, and the finish off Mosquito Pass. The SI scores it at 31.4 nm; its straight chords are 35.3 nm. SCRUM-1395 moved every mark that sat on the GLOBE 1 km land grid to the nearest water cell centre, so all marks are now in water.",
    "label": "Imported from day-1-long.gpx"
   },
   {
@@ -589,9 +590,10 @@
    "depth_chart": "apps/api/app/data/depth/noaa-enc-san-juan-islands-depth.geojson.gz",
    "load": "open the run page, press 'Upload GPX', then 'Marks for course', choose fixtures/data/courses/round-the-county-2026/day-1-short.gpx",
    "tickets": [
-    "SCRUM-1078"
+    "SCRUM-1078",
+    "SCRUM-1395"
    ],
-   "proves": "The Saturday course when the committee sets the short one: the long course's first eight marks, then a finish on the Iceberg Point line at 122 53.656 W. Nine marks, seven of them starboard roundings. The SI scores it at 15.03 nm.",
+   "proves": "The Saturday course when the committee sets the short one: the long course's first eight marks, then a finish on the Iceberg Point line at 122 53.656 W. Nine marks, seven of them starboard roundings. The SI scores it at 15.03 nm. SCRUM-1395 moved every mark that sat on the GLOBE 1 km land grid to the nearest water cell centre, so all marks are now in water.",
    "label": "Imported from day-1-short.gpx"
   },
   {
@@ -605,9 +607,10 @@
    "depth_chart": "apps/api/app/data/depth/noaa-enc-san-juan-islands-depth.geojson.gz",
    "load": "open the run page, press 'Upload GPX', then 'Marks for course', choose fixtures/data/courses/round-the-county-2026/day-2-long.gpx",
    "tickets": [
-    "SCRUM-1078"
+    "SCRUM-1078",
+    "SCRUM-1395"
    ],
-   "proves": "The Sunday full course: 14 marks in the SI's order, eleven of them starboard roundings, the Patos Lighthouse line marked as a time to log, and the finish at the Lydia Shoal buoy. The SI scores it at 34.3 nm; its straight chords are 39.2 nm.",
+   "proves": "The Sunday full course: 14 marks in the SI's order, eleven of them starboard roundings, the Patos Lighthouse line marked as a time to log, and the finish at the Lydia Shoal buoy. The SI scores it at 34.3 nm; its straight chords are 39.2 nm. SCRUM-1395 moved every mark that sat on the GLOBE 1 km land grid to the nearest water cell centre, so all marks are now in water.",
    "label": "Imported from day-2-long.gpx"
   },
   {
@@ -621,9 +624,10 @@
    "depth_chart": "apps/api/app/data/depth/noaa-enc-san-juan-islands-depth.geojson.gz",
    "load": "open the run page, press 'Upload GPX', then 'Marks for course', choose fixtures/data/courses/round-the-county-2026/day-2-short.gpx",
    "tickets": [
-    "SCRUM-1078"
+    "SCRUM-1078",
+    "SCRUM-1395"
    ],
-   "proves": "The Sunday course when the committee sets the short one: the long course's first six marks, then a finish on the Patos Lighthouse line at 122 58.280 W. Seven marks, five of them starboard roundings. The SI scores it at 17.14 nm.",
+   "proves": "The Sunday course when the committee sets the short one: the long course's first six marks, then a finish on the Patos Lighthouse line at 122 58.280 W. Seven marks, five of them starboard rounding. The SI scores it at 17.14 nm. SCRUM-1395 moved every mark that sat on the GLOBE 1 km land grid to the nearest water cell centre, so all marks are now in water.",
    "label": "Imported from day-2-short.gpx"
   },
   {

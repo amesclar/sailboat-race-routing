@@ -14,11 +14,11 @@
       <name>Danger Shoal buoy</name>
       <cmt>Keep to starboard: the floating mark west of Spieden Island.</cmt>
     </rtept>
-    <rtept lat="48.6815" lon="-123.2044">
+    <rtept lat="48.6958" lon="-123.1792">
       <name>Stuart Island</name>
       <cmt>Keep to starboard, heading north toward Boundary Pass.</cmt>
     </rtept>
-    <rtept lat="48.7029" lon="-123.0257">
+    <rtept lat="48.6875" lon="-123.0542">
       <name>Waldron Island</name>
       <cmt>Keep to starboard, across President Channel and Boundary Pass.</cmt>
     </rtept>
@@ -26,7 +26,7 @@
       <name>Skipjack Island</name>
       <cmt>Keep to starboard: the small island north of Waldron Island.</cmt>
     </rtept>
-    <rtept lat="48.7844" lon="-122.9566">
+    <rtept lat="48.8042" lon="-122.9542">
       <name>Patos Island</name>
       <cmt>Keep to starboard: the northernmost island in the San Juans.</cmt>
     </rtept>

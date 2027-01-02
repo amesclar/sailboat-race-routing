@@ -10,7 +10,7 @@
       <name>Start - Lydia Shoal</name>
       <cmt>Start: the line lies between the Lydia Shoal buoy and the race committee boat.</cmt>
     </rtept>
-    <rtept lat="48.5603" lon="-122.8024">
+    <rtept lat="48.5542" lon="-122.8375">
       <name>Blakely Island</name>
       <cmt>Keep to starboard, along Rosario Strait.</cmt>
     </rtept>
@@ -34,7 +34,7 @@
       <name>Colville Island</name>
       <cmt>Keep to starboard, near Davidson Rock.</cmt>
     </rtept>
-    <rtept lat="48.4789" lon="-122.8919">
+    <rtept lat="48.4458" lon="-122.9375">
       <name>Lopez Island</name>
       <cmt>Keep to starboard, down toward Iceberg Point.</cmt>
     </rtept>
@@ -42,11 +42,11 @@
       <name>Iceberg Point</name>
       <cmt>Short-course line: true south from Iceberg Point along 122 53.656 W. Log the time to the second when the longitude becomes greater than 122 53.656 W. This is a time to log, not a side to round.</cmt>
     </rtept>
-    <rtept lat="48.4413" lon="-122.9227">
+    <rtept lat="48.4375" lon="-122.9375">
       <name>Long Island</name>
       <cmt>Keep to starboard, on the second rounding sequence.</cmt>
     </rtept>
-    <rtept lat="48.5333" lon="-123.0833">
+    <rtept lat="48.5792" lon="-123.0292">
       <name>San Juan Island</name>
       <cmt>Keep to starboard. Roche Harbor and Hanbury Point lie near 48 35 N, 123 10 W.</cmt>
     </rtept>

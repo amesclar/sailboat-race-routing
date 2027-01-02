@@ -95,6 +95,31 @@ def test_every_chord_is_clear_of_land_and_of_water_the_draft_needs() -> None:
             )
 
 
+RTC_DIR = ROOT / "fixtures" / "data" / "courses" / "round-the-county-2026"
+
+
+def test_every_round_the_county_mark_is_in_water() -> None:
+    """The four Round the County files hold no mark on a land cell of the shipped grid (SCRUM-1395)."""
+    land = land_mask.load()
+    assert land is not None
+    files = sorted(RTC_DIR.glob("*.gpx"))
+    assert [path.name for path in files] == [
+        "day-1-long.gpx",
+        "day-1-short.gpx",
+        "day-2-long.gpx",
+        "day-2-short.gpx",
+    ]
+    for path in files:
+        route = ElementTree.parse(path).getroot().find("gpx:rte", NS)
+        assert route is not None, f"{path} holds no route"
+        for point in route.findall("gpx:rtept", NS):
+            name = point.findtext("gpx:name", "", NS)
+            where = f"{path.name}: {name}"
+            assert not land.is_land(float(point.attrib["lat"]), float(point.attrib["lon"])), (
+                f"{where} is on land"
+            )
+
+
 def test_the_legs_run_south_east_and_north() -> None:
     """The course's shape is what makes a plan change sail at two marks."""
     marks = _course_marks()
