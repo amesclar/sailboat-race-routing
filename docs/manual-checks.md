@@ -4663,7 +4663,7 @@ No bundled course returns both depth plans yet, so step 3 waits for a course wit
    **Expected:** the press selects the nearest waypoint circle on that leg and marks the row; the drag locks the waypoint as a pending edit, and **Replan** solves again through it. A finding on a waypoint itself starts its row with that `WPnn` id.
 3. **Move waypoint on a mark starts a mark move.**
    **Action:** Open **Plan Setup**, run `./dev data load day-1-long`, import the path the load prints (answer **Replace them** if asked), close **Plan Setup** with **Done**, and press **Check** in the Route check panel. If the check names a mark, press **Move waypoint** on that row.
-   **Expected:** a mark finding starts with `Mark <number>` in bold. Its **Move waypoint** selects that mark and starts a mark move: the `Changing the course` alert with **Save**, **Save as** and **Cancel** appears before the mark moves. Cancel leaves the mark where it was.
+   **Expected:** a mark finding starts with the mark's frame in bold, such as `M02`, before the level marker, code and message. Its **Move waypoint** selects that mark and starts a mark move: the `Changing the course` alert with **Save**, **Save as** and **Cancel** appears before the mark moves. Cancel leaves the mark where it was.
 
 Covered by `apps/api/tests/test_validation_api.py`, `apps/web/src/validation.test.ts`, `apps/web/src/ValidationPanel.test.tsx` and `apps/web/src/RunChart.test.tsx`.
 
