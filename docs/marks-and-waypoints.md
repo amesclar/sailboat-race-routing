@@ -246,6 +246,11 @@ user-moved waypoint keeps its id across replans; the pending state on screen unt
 - **GPX granularity (SCRUM-1481):** [gpx-export-import.md](gpx-export-import.md) records the final
   shape and user flow for every export and import intent, including the versioned saved-plan payload
   and the child tickets (SCRUM-1492, SCRUM-1504, SCRUM-1505, SCRUM-1426).
+- **Saved plan GPX payload (SCRUM-1505):** a saved plan export adds `<metadata><extensions>` with one
+  `<plan xmlns="https://github.com/amesclar/sailboat-race-routing/gpx/plan/1" version="1">` element
+  holding CDATA JSON `{format: "sailboat-plan-export/1", name, created_at, inputs, plan}`. A fresh
+  plan export has no payload. An export over 2 MiB, or past 100 marks or 2 000 track points, is
+  refused with a 422, not trimmed.
 - **GPX download** follows the owner's rule: `wpt` = marks, `trk` = the sailed track. The plan's
   track is the sailed track of the plan. Files are named `<name>-<type>-<YYYY-MM-DD>.gpx` with type
   `marks`, `waypoints`, `marks-waypoints` or `planned-route`; only Planned route carries the

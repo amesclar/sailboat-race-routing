@@ -26,11 +26,12 @@ from __future__ import annotations
 
 import csv
 import io
+import json
 import math
 import re
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from datetime import UTC, datetime
-from typing import TYPE_CHECKING, NamedTuple
+from typing import TYPE_CHECKING, Any, NamedTuple
 from xml.etree import ElementTree
 
 from app.boat_tuning import DEFAULT_TUNING, Tuning
@@ -76,6 +77,13 @@ Mark = (
 
 # The marker that tells a GPX file is a saved plan export, not an organiser's course (SCRUM-1424).
 PLAN_EXPORT_MARKER = "plan export"
+
+# The versioned plan payload a saved plan export carries in `<metadata><extensions>` (SCRUM-1505).
+PLAN_EXPORT_FORMAT = "sailboat-plan-export/1"
+PLAN_EXPORT_NAMESPACE = "https://github.com/amesclar/sailboat-race-routing/gpx/plan/1"
+
+# Both sides of the round trip refuse a GPX file over 2 MiB (`apps/web/src/gpx.ts`).
+MAX_GPX_EXPORT_BYTES = 2 * 1024 * 1024
 
 # The warning when the alternate depth plan is shown but carries no owner message of its own.
 ALTERNATE_DEPTH_WARNING = "The alternate plan touches areas not covered by existing reference data."
@@ -174,7 +182,8 @@ def format_time(moment: datetime) -> str:
     make the CSV disagree with the plan by up to a second, which is exactly the drift nobody
     notices until the gun.
     """
-    utc = moment.astimezone(UTC)
+    # SQLite drops the zone from a stored time; a naive moment here is UTC, not local time.
+    utc = moment.replace(tzinfo=UTC) if moment.tzinfo is None else moment.astimezone(UTC)
     stamp = utc.strftime("%Y-%m-%dT%H:%M:%S")
     return f"{stamp}.{utc.microsecond:06d}Z" if utc.microsecond else f"{stamp}Z"
 
@@ -198,6 +207,27 @@ def polar_line(name: str, source: str | None, confidence: str) -> str:
     return f"polar: {name}, source: {polar_source_text(source)} (confidence: {confidence})"
 
 
+def plan_export_payload(
+    *,
+    name: str,
+    created_at: datetime,
+    inputs: Mapping[str, Any],
+    plan: Mapping[str, Any],
+) -> dict[str, Any]:
+    """The JSON a saved plan export carries in its `<metadata><extensions>` block (SCRUM-1505).
+
+    `inputs` and `plan` are the stored `saved_plans` documents, frozen as saved: the importer
+    never re-evaluates weather and never trusts the ids inside them.
+    """
+    return {
+        "format": PLAN_EXPORT_FORMAT,
+        "name": name,
+        "created_at": format_time(created_at),
+        "inputs": dict(inputs),
+        "plan": dict(plan),
+    }
+
+
 def gpx_document(
     plan: Plan,
     marks: Sequence[Mark],
@@ -206,12 +236,17 @@ def gpx_document(
     course_name: str,
     change_margin: float,
     tuning: Tuning | None = None,
+    payload: dict[str, Any] | None = None,
 ) -> str:
     """Render the plan as GPX 1.1: a waypoint per mark, a track point per arrival.
 
     The track's description carries the provenance a plotter will not: the boat, the course, the
     sail-change margin the schedule used, and every warning the plan raised. A flagged leg is
     visible here rather than dropped, because the file is what someone sails from.
+
+    A saved plan passes its `payload`; it lands in `<metadata><extensions>` as the versioned plan
+    JSON, so a plotter ignores it and the importer can restore the frozen schedule (SCRUM-1505).
+    An export over the 2 MiB import limit is refused, never trimmed.
     """
     details = [mark_details(mark) for mark in marks]
     labels = waypoint_labels([mark.name for mark in details])
@@ -253,7 +288,13 @@ def gpx_document(
         _track_description(plan, boat_name, course_name, change_margin, tuning or DEFAULT_TUNING),
     )
     segment = ElementTree.SubElement(track, f"{{{GPX_NAMESPACE}}}trkseg")
-    for latitude, longitude, moment, track_label in _planned_track_points(plan, details, labels):
+    track_points = _planned_track_points(plan, details, labels)
+    if len(track_points) > MAX_ROUTE_POINTS:
+        raise ValueError(
+            f"a GPX route carries at most {MAX_ROUTE_POINTS} points and this one has "
+            f"{len(track_points)}"
+        )
+    for latitude, longitude, moment, track_label in track_points:
         point = ElementTree.SubElement(
             segment, f"{{{GPX_NAMESPACE}}}trkpt", _coordinates(latitude, longitude)
         )
@@ -267,7 +308,30 @@ def gpx_document(
     ElementTree.indent(root, space="  ")
     # `tostring` is typed `Any` for a non-`unicode` encoding; the bytes are what it returns.
     document: bytes = ElementTree.tostring(root, encoding="utf-8", xml_declaration=True)
-    return document.decode("utf-8") + "\n"
+    text = document.decode("utf-8") + "\n"
+    if payload is not None:
+        # The metadata block is written above, so its closing tag is always there to insert before.
+        closing = "  </metadata>\n"
+        text = text.replace(closing, _plan_extension(payload) + closing, 1)
+    size = len(text.encode("utf-8"))
+    if size > MAX_GPX_EXPORT_BYTES:
+        raise ValueError(
+            f"a GPX export carries at most {MAX_GPX_EXPORT_BYTES // (1024 * 1024)} MiB and this "
+            f"file is {size} bytes"
+        )
+    return text
+
+
+def _plan_extension(payload: dict[str, Any]) -> str:
+    """The `<extensions>` block a saved plan export adds at the end of its metadata."""
+    text = json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
+    # A CDATA section ends at `]]>`, so split any that the JSON itself holds.
+    cdata = text.replace("]]>", "]]]]><![CDATA[>")
+    return (
+        "  <extensions>\n"
+        f'    <plan xmlns="{PLAN_EXPORT_NAMESPACE}" version="1"><![CDATA[{cdata}]]></plan>\n'
+        "  </extensions>\n"
+    )
 
 
 def _planned_track_points(

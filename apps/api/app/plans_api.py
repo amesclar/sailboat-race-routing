@@ -14,7 +14,7 @@ from app.evaluate import (
     GAP_SENTENCE,
     Plan,
 )
-from app.exports import Mark, csv_document, gpx_document, polar_line
+from app.exports import Mark, csv_document, gpx_document, plan_export_payload, polar_line
 from app.gpxcheck import check_gpx
 from app.models import (
     Course,
@@ -232,6 +232,12 @@ def export_saved_plan_gpx(saved_id: int, session: SessionDep) -> Response:
             course_name=str(saved.inputs["course_name"]),
             change_margin=float(saved.inputs["change_margin"]),
             tuning=tuning_from_inputs(saved.inputs),
+            payload=plan_export_payload(
+                name=saved.name,
+                created_at=saved.created_at,
+                inputs=saved.inputs,
+                plan=saved.plan,
+            ),
         )
         check_gpx(document)
     except ValueError as error:
