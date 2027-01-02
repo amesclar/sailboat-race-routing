@@ -4879,8 +4879,8 @@ Not repeated here: clicking the track line, the mark and waypoint dialogs, conve
    **Action:** Open **Plan Setup**, set **Start** to 7 November 2017, 10:00 (before the free archives begin), read the error, then press **Plan the route**.
    **Expected:** the error reads `2017-11-07 is before 2018-01-01, where the free archives begin`; the plan is refused with the same reason, no schedule opens and no plan is on the chart. The `No data for: wind and current series.` line is not checked here on the live stack; the tests cover it.
 4. **Depth gaps keep their own line.**
-   **Action:** Close **Plan Setup** if it is open, drag one mark on the chart to south of the recorded water near 47.0 N, 122.5 W, and press **Check again** in the **Route check** card; read the card.
-   **Expected:** the `Plan Setup had insufficient data in <waypoint> along the course.` line and its `depth_gap` rows appear as before, with the plan still offered.
+   **Action:** In **Plan Setup**, set **Start** back to 7 November 2026, 10:00, then close **Plan Setup**. In the top bar search, type `47.0 N, 122.5 W` and pick the place, so that point sits at the chart centre. Right-click mark **M02** on the chart, press **Move**, click the chart at that centre point, and press **Save**. Press **Check again** in the **Route check** card and read the card.
+   **Expected:** the card shows `Plan Setup had insufficient data in M02 along the course.` with its `depth_gap` row; the point is on land, outside the recorded depth water, and that is intended. The plan from step 1 is cleared because the marks changed, and **Plan the route** still runs, with the gap as a warning.
 
 
 ## SCRUM-1491 — GPX upload and download pulldowns with type checks and messages
