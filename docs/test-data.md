@@ -83,7 +83,7 @@ file set is named the same way: `load` prints its full absolute path to choose i
 | `round-orcas-2026-short-cw` | The shortened Round Orcas CW course: 3 marks, Flat Top Island kept to port, finish in West Sound | SCRUM-1375 |
 
 | `small-clean-course` | Five marks north of Whidbey with every leg clear of land and of shallow water, so the route check passes | SCRUM-1076 |
-| `small-land-crossing-course` | Five marks: leg 1 (Start to West mark) crosses water 5.4 m deep, shallower than a 2 m draft boat needs, and West mark to East mark crosses an island, so the plan marks two gaps and the route check names land | SCRUM-1076, SCRUM-1107 |
+| `small-land-crossing-course` | Five marks: leg 2 (West mark to East mark) crosses water 5.4 m deep, shallower than a 2 m draft boat needs, and crosses an island, so the plan marks a gap and the route check names land on leg 2 | SCRUM-1076, SCRUM-1107 |
 | `small-rounding-course` | Six marks in San Francisco Bay with a leg across Alcatraz and a shoal, and the SF Bay depth chart covers it; the plan stops on water current because no station is within 20 nm (SCRUM-1368) | SCRUM-1076 |
 | `sample-gpx-course` | Five marks over San Juan Islands water with comments that show each note rule: a plain comment, leave to port, keep to starboard, and one naming both sides; the file behind **Download sample GPX** | SCRUM-1201 |
 | `2026-RTC-NOR-SI-course-day1` | The 2026 Round the County day 1 course, twelve marks, nine of them stating a rounding side | SCRUM-1076 |
