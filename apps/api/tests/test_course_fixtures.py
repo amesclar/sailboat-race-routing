@@ -15,8 +15,9 @@ from collections.abc import Iterator
 from pathlib import Path
 from xml.etree import ElementTree
 
-from app import depth_mask, land_mask
+from app import chart_data, depth_mask, land_mask
 from app.class_tables import J120
+from app.constraints import check
 from app.geo import distance_nm
 from app.route_geometry import LAND_SAMPLE_NM
 
@@ -93,6 +94,46 @@ def test_every_chord_is_clear_of_land_and_of_water_the_draft_needs() -> None:
                 f"{where} crosses {recorded} m; a draft of {depth.draft_m:g} m needs "
                 f"{depth.required_m:g} m"
             )
+
+
+LAND_CROSSING = (
+    ROOT / "apps" / "web" / "src" / "fixtures" / "gpx" / "small-land-crossing-course.gpx"
+)
+
+
+def test_the_land_crossing_course_has_water_marks_and_one_land_leg() -> None:
+    """Every mark is in water and the one land finding is on leg 2 (SCRUM-1163)."""
+    route = ElementTree.parse(LAND_CROSSING).getroot().find("gpx:rte", NS)
+    assert route is not None, f"{LAND_CROSSING} holds no route"
+    marks = [
+        (
+            point.findtext("gpx:name", "", NS),
+            float(point.attrib["lat"]),
+            float(point.attrib["lon"]),
+        )
+        for point in route.findall("gpx:rtept", NS)
+    ]
+    assert [name for name, _, _ in marks] == [
+        "Start",
+        "West mark",
+        "East mark",
+        "North mark",
+        "Finish",
+    ]
+    land = land_mask.load()
+    chart = chart_data.load()
+    assert land is not None and chart is not None
+    for name, latitude, longitude in marks:
+        assert not land.is_land(latitude, longitude), f"{name} is on land"
+    validation = check(
+        [(latitude, longitude) for _, latitude, longitude in marks], obstacles=chart, mask=land
+    )
+    crossings = [finding for finding in validation.findings if finding.code == "crosses_land"]
+    assert len(crossings) == 1, [finding.code for finding in validation.findings]
+    assert crossings[0].level == "blocking"
+    assert crossings[0].anchor.kind == "leg"
+    assert crossings[0].anchor.id == "2"
+    assert [f.code for f in validation.findings if f.code == "mark_on_land"] == []
 
 
 def test_the_legs_run_south_east_and_north() -> None:

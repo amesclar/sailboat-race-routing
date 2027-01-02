@@ -1986,10 +1986,10 @@ Both files are printed by their load commands. They are invented, not a race's m
 
 1. **A clean course passes.** Import `small-clean-course.gpx` (five marks, 3.4 nm). **Plan the route**
    runs the check, it passes, and the schedule appears.
-2. **A course across land is a gap.** Import `small-land-crossing-course.gpx` (five marks, 4.3 nm),
-   choosing the path its load command printed, and press **Plan the route**. The plan still runs: leg 1
-   (Start to West mark) shows **Gap** in the State column with shallow water (5.4 m, shallower than the 6.4 m this boat
-   needs), leg 2 (West mark to East mark) shows **Gap** in the State column with land, and legs 3 and 4 show **Estimated** in the State column
+2. **A course across land is a gap.** Import `small-land-crossing-course.gpx` (five marks, 4.9 nm),
+   choosing the path its load command printed, and press **Plan the route**. The plan still runs: leg 2
+   (West mark to East mark) shows **Gap** in the State column with shallow water (5.4 m, shallower than the 6.4 m this boat
+   needs) and land, and legs 3 and 4 show **Estimated** in the State column
    (SCRUM-1284). The plan always routes over the water (SCRUM-1465): there is no Route along the
    water box. On a course the router can solve, the line goes round the shallow water and the
    island, and straight lines show only when the router cannot route, with a leg warning.
@@ -2010,8 +2010,8 @@ triage.
    **Action:** Run `./dev data load small-clean-course`, then import `small-clean-course.gpx` (five marks, 3.4 nm) and press **Plan the route**.
    **Expected:** the check runs, it passes, and the schedule appears.
 2. **A course across land is a gap.**
-   **Action:** Run `./dev data load small-land-crossing-course`, then import `small-land-crossing-course.gpx` (five marks, 4.3 nm). If the page asks "Replace the N marks on the chart?", press **Replace them**; if it says the course is already stored, press **Use the stored course**. In **Available courses**, the row `Imported from small-land-crossing-course.gpx` is marked **in use** (click it once if it is not), then press **Plan the route**.
-   **Expected:** the schedule still comes back: leg 1 (Start -> West mark) shows **Gap** in the State column with a warning that names shallow water (5.4 m, shallower than the 6.4 m this boat needs), leg 2 (West mark -> East mark) shows **Gap** in the State column with a warning that names land, and legs 3 and 4 show **Estimated** in the State column. The plan always routes over the water (SCRUM-1465): press **Plan the route** to get the routed line round the shallow water and the island, and no leg shows **Gap** in the State column; straight lines show only when the router cannot route, with a leg warning.
+   **Action:** Run `./dev data load small-land-crossing-course`, then import `small-land-crossing-course.gpx` (five marks, 4.9 nm). If the page asks "Replace the N marks on the chart?", press **Replace them**; if it says the course is already stored, press **Use the stored course**. In **Available courses**, the row `Imported from small-land-crossing-course.gpx` is marked **in use** (click it once if it is not), then press **Plan the route**.
+   **Expected:** the schedule still comes back: leg 1 (Start -> West mark) is planned, leg 2 (West mark -> East mark) shows **Gap** in the State column with a warning that names shallow water (5.4 m, shallower than the 6.4 m this boat needs) and land, and legs 3 and 4 show **Estimated** in the State column. The plan always routes over the water (SCRUM-1465): press **Plan the route** to get the routed line round the shallow water and the island, and no leg shows **Gap** in the State column; straight lines show only when the router cannot route, with a leg warning.
 3. **The rounding course.**
    **Action:** Run `./dev data load small-rounding-course`, then import `small-rounding-course.gpx` (six marks; the row reads 6 marks · 4.7 nm). If the page asks "Replace the N marks on the chart?", press **Replace them**; if it says the course is already stored, press **Use the stored course**. In **Available courses**, the row `Imported from small-rounding-course.gpx` is marked **in use** and the header reads `6 marks on the chart · 4.7 nm` (do not press a row already marked **in use**). Press **Plan the route** (the plan always routes over the water; there is no Route along the water box).
    **Expected:** the check names the island and the charted shoal on the second leg. The plan comes back with zero drift (the CUR drift on every leg reads 0.00) and the warning `Water current data is not available for this area. No water current station is within 20 nm of this course. The plan uses wind and wave data only and assumes zero drift.` With no depth sentence after it, because the course lies inside the San Francisco Bay depth box. Close the schedule drawer with its **×** and look at the chart: the routed line goes round Alcatraz and the shoal.
@@ -4657,7 +4657,7 @@ No bundled course returns both depth plans yet, so step 3 waits for a course wit
 
 1. **The row names the leg first.**
    **Action:** Run `./dev data load small-land-crossing-course`, press **Upload GPX**, then **Marks for course**, choose the path the load printed (answer **Replace them** if asked), press **Plan the route**, close the schedule drawer with its **×**, and read the Route check list.
-   **Expected:** each finding row starts with the object in bold, such as `Leg 1` for the shallow-water finding and `Leg 2` for the land finding, before the level marker, code and message. Every row has a **Move waypoint** button.
+   **Expected:** each finding row starts with the object in bold, such as `Leg 2` for the land and shallow-water finding, before the level marker, code and message. Every row has a **Move waypoint** button.
 2. **Move waypoint on a leg selects its nearest waypoint.**
    **Action:** Press **Move waypoint** on the `Leg 1` row, look at the chart, drag the selected waypoint circle, then press **Replan**.
    **Expected:** the press selects the nearest waypoint circle on that leg and marks the row; the drag locks the waypoint as a pending edit, and **Replan** solves again through it. A finding on a waypoint itself starts its row with that `WPnn` id.
