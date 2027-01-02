@@ -6,6 +6,7 @@ export it after the boat it named is gone, and check that a rename moves nothing
 
 from __future__ import annotations
 
+import json
 from collections.abc import Iterator
 from datetime import UTC, datetime
 from typing import Any
@@ -20,8 +21,11 @@ from app.exports import (
     ALTERNATE_DEPTH_WARNING,
     CSV_COLUMNS,
     GPX_NAMESPACE,
+    PLAN_EXPORT_FORMAT,
     PLAN_EXPORT_MARKER,
+    PLAN_EXPORT_NAMESPACE,
 )
+from app.gpxcheck import check_gpx
 from app.main import create_app
 from app.manoeuvres import Manoeuvre
 from app.models import SavedPlan
@@ -278,6 +282,53 @@ def test_a_saved_export_carries_its_waypoints_and_depth_warning(client: TestClie
     csv_rows = client.get(f"/v1/saved-plans/{saved['id']}/csv").text.splitlines()
     assert f"# warning: {ALTERNATE_DEPTH_WARNING}" in csv_rows
     assert any(",waypoint,start,WP01," in row for row in csv_rows)
+
+
+def test_a_saved_plan_export_carries_the_frozen_plan_payload_for_round_trip(
+    client: TestClient,
+) -> None:
+    """The saved plan's own frozen documents travel in the GPX extension (SCRUM-1505)."""
+    rig = _rig(client)
+    saved = _save(client, rig)
+
+    gpx = client.get(f"/v1/saved-plans/{saved['id']}/gpx")
+    assert gpx.status_code == 200, gpx.text
+    check_gpx(gpx.text)
+    root = ElementTree.fromstring(gpx.text)
+    plan = root.find(
+        f"{{{GPX_NAMESPACE}}}metadata/{{{GPX_NAMESPACE}}}extensions/{{{PLAN_EXPORT_NAMESPACE}}}plan"
+    )
+    assert plan is not None
+    assert plan.attrib == {"version": "1"}
+    assert plan.text is not None
+    payload = json.loads(plan.text)
+    assert payload["format"] == PLAN_EXPORT_FORMAT
+    assert payload["name"] == saved["name"]
+    assert payload["created_at"].endswith("Z")
+    assert payload["inputs"] == saved["inputs"]
+    with client.app.state.session_factory() as session:  # type: ignore[attr-defined]
+        row = session.get(SavedPlan, saved["id"])
+        assert row is not None
+        # The payload carries the stored documents byte for byte, not a re-evaluated plan.
+        assert payload["inputs"] == row.inputs
+        assert payload["plan"] == row.plan
+    assert payload["plan"]["duration_seconds"] == saved["plan"]["duration_seconds"]
+
+
+def test_a_saved_plan_export_over_the_size_limit_is_refused(client: TestClient) -> None:
+    """A stored plan whose export passes 2 MiB is a 422, not a trimmed file (SCRUM-1505)."""
+    rig = _rig(client)
+    saved = _save(client, rig)
+    with client.app.state.session_factory() as session:  # type: ignore[attr-defined]
+        row = session.get(SavedPlan, saved["id"])
+        assert row is not None
+        row.plan = {**row.plan, "padding": "x" * (2 * 1024 * 1024)}
+        session.commit()
+
+    response = client.get(f"/v1/saved-plans/{saved['id']}/gpx")
+
+    assert response.status_code == 422, response.text
+    assert "at most 2 MiB" in response.json()["detail"]
 
 
 def test_a_saved_export_of_an_unknown_plan_is_a_404(client: TestClient) -> None:

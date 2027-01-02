@@ -76,7 +76,9 @@ element in its own namespace, so other plotters ignore it and the file stays GPX
   rows on another stack. The marks and waypoints already appear in standard GPX elements; the JSON
   is the exact schedule and the metadata needed to show it as a saved plan.
 - The payload is small JSON, but the whole file stays under the 2 MiB import limit. An export that
-  would exceed that limit is refused at the source with a clear 422, not truncated.
+  would exceed that limit is refused at the source with a clear 422, not truncated. The server
+  writer (`gpx_document`, SCRUM-1505) checks both the waypoint and route-point limits and the whole
+  file size before the response leaves.
 
 ## Import choices
 
@@ -137,7 +139,7 @@ linked to SCRUM-1481.
 | SCRUM-1491 (Done) | Download and Upload GPX pulldowns; the four download entries and their shapes; course marks upload | 5 | — |
 | SCRUM-736 (Done) | The course import contract and the **Marks for course** path | 5 | — |
 | SCRUM-1492 | Upload a named waypoint track and a `trk` as the leg's sailed track; add **Waypoints for track** to Upload GPX | 5 | — |
-| SCRUM-1505 | Plan export payload: write the versioned plan JSON in `<metadata><extensions>` and keep the canonical planned-line shape; add the 2 MiB export refusal | 5 | — |
+| SCRUM-1505 (Done) | Plan export payload: write the versioned plan JSON in `<metadata><extensions>` and keep the canonical planned-line shape; add the 2 MiB export refusal | 5 | — |
 | SCRUM-1504 | Import API: store an imported saved plan as a new saved plan on the leg without re-evaluating | 5 | SCRUM-1505 |
 | SCRUM-1426 | Saved plan upload flow: recognise the marker and payload, restore marks, waypoints and frozen plan, and save the new row through SCRUM-1504 | 5 | SCRUM-1505, SCRUM-1504 |
 

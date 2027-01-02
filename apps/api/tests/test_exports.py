@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from xml.etree import ElementTree
@@ -20,18 +21,23 @@ from app.exports import (
     ALTERNATE_DEPTH_WARNING,
     CSV_COLUMNS,
     GPX_NAMESPACE,
+    MAX_GPX_EXPORT_BYTES,
     MAX_GPX_WAYPOINTS,
     MAX_ROUTE_POINTS,
     NOT_A_NAVIGATION_INSTRUCTION,
+    PLAN_EXPORT_FORMAT,
     PLAN_EXPORT_MARKER,
+    PLAN_EXPORT_NAMESPACE,
     csv_document,
     format_number,
     format_time,
     gpx_document,
+    plan_export_payload,
     polar_line,
     route_gpx_document,
     waypoint_labels,
 )
+from app.gpxcheck import check_gpx
 
 START = datetime(2026, 11, 7, 16, 0, tzinfo=UTC)
 MARKS = (("Start", 48.5, -122.9), ("Peapod Rocks", 48.6, -122.8), ("Finish", 48.55, -122.75))
@@ -449,3 +455,109 @@ def test_a_route_past_the_point_limit_is_refused() -> None:
     positions = [(48.5, -122.9)] * (MAX_ROUTE_POINTS + 1)
     with pytest.raises(ValueError, match=f"at most {MAX_ROUTE_POINTS} points"):
         route_gpx_document(positions, name="Route", course_name="Day one")
+
+
+def test_a_saved_plan_export_carries_the_versioned_plan_payload() -> None:
+    """The writer's payload validates as GPX 1.1 and reads back as JSON (SCRUM-1505)."""
+    payload = plan_export_payload(
+        name="Saturday",
+        created_at=START,
+        inputs={"course_name": "Day one", "starts_at": START.isoformat()},
+        plan={"legs": [], "waypoints": [], "depth_plans": {}},
+    )
+    document = gpx_document(
+        _plan(_leg(1), _leg(2)),
+        MARKS,
+        boat_name="Margaret II",
+        course_name="Day one",
+        change_margin=0.02,
+        payload=payload,
+    )
+    check_gpx(document)
+    root = ElementTree.fromstring(document)
+    plan = root.find(
+        f"{{{GPX_NAMESPACE}}}metadata/{{{GPX_NAMESPACE}}}extensions/{{{PLAN_EXPORT_NAMESPACE}}}plan"
+    )
+    assert plan is not None
+    assert plan.attrib == {"version": "1"}
+    assert plan.text is not None
+    assert json.loads(plan.text) == payload
+    assert payload["format"] == PLAN_EXPORT_FORMAT
+    assert payload["created_at"] == "2026-11-07T16:00:00Z"
+    # The canonical planned-line shape stays: marks, track and the marker as before.
+    metadata_desc = root.find(f"{{{GPX_NAMESPACE}}}metadata/{{{GPX_NAMESPACE}}}desc")
+    assert metadata_desc is not None and metadata_desc.text == PLAN_EXPORT_MARKER
+    assert document.count("<wpt ") == len(MARKS)
+    assert "<trkpt " in document
+
+
+def test_a_fresh_plan_export_has_no_plan_payload() -> None:
+    """Only a saved plan export carries the extension (SCRUM-1505)."""
+    document = gpx_document(
+        _plan(_leg(1), _leg(2)),
+        MARKS,
+        boat_name="Margaret II",
+        course_name="Day one",
+        change_margin=0.02,
+    )
+    assert "<extensions>" not in document
+    assert PLAN_EXPORT_NAMESPACE not in document
+
+
+def test_a_plan_payload_holding_a_cdata_end_still_reads_back() -> None:
+    """A plan name with `]]>` in it cannot break the CDATA block (SCRUM-1505)."""
+    payload = plan_export_payload(
+        name="Saturday ]]> race",
+        created_at=START,
+        inputs={},
+        plan={},
+    )
+    document = gpx_document(
+        _plan(_leg(1), _leg(2)),
+        MARKS,
+        boat_name="Margaret II",
+        course_name="Day one",
+        change_margin=0.02,
+        payload=payload,
+    )
+    check_gpx(document)
+    root = ElementTree.fromstring(document)
+    plan = root.find(
+        f"{{{GPX_NAMESPACE}}}metadata/{{{GPX_NAMESPACE}}}extensions/{{{PLAN_EXPORT_NAMESPACE}}}plan"
+    )
+    assert plan is not None and plan.text is not None
+    assert json.loads(plan.text)["name"] == "Saturday ]]> race"
+
+
+def test_a_gpx_export_over_the_size_limit_is_refused() -> None:
+    """An export over 2 MiB is a 422 at the route, never a trimmed file (SCRUM-1505)."""
+    payload = plan_export_payload(
+        name="Big",
+        created_at=START,
+        inputs={},
+        plan={"padding": "x" * MAX_GPX_EXPORT_BYTES},
+    )
+    with pytest.raises(ValueError, match="at most 2 MiB"):
+        gpx_document(
+            _plan(_leg(1), _leg(2)),
+            MARKS,
+            boat_name="Margaret II",
+            course_name="Day one",
+            change_margin=0.02,
+            payload=payload,
+        )
+
+
+def test_a_plan_export_past_the_route_point_limit_is_refused() -> None:
+    """The planned line keeps the 2 000-point limit even without a payload (SCRUM-1505)."""
+    points = tuple(TrackPoint(latitude=48.5, longitude=-122.9, arrived_at=START) for _ in range(3))
+    points = points * (MAX_ROUTE_POINTS // len(points) + 1)
+    plan = _plan(replace(_leg(1), points=points), _leg(2))
+    with pytest.raises(ValueError, match=f"at most {MAX_ROUTE_POINTS} points"):
+        gpx_document(
+            plan,
+            MARKS,
+            boat_name="Margaret II",
+            course_name="Day one",
+            change_margin=0.02,
+        )
