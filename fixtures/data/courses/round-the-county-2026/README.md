@@ -80,6 +80,29 @@ Those two older files stay. `apps/web/src/gpx.test.ts` imports them, and `docs/g
 planning copies beside them: the same positions, split into the long and the short course of each
 day, with notes that say what to log rather than what to round.
 
+## Marks on land (SCRUM-1395)
+
+Nine island marks sat on land cells of the shipped GLOBE v1.0 1 km land/sea grid, because they were
+reference points in the middle of each island and not water points off it. SCRUM-1395 moved each
+one to the nearest cell centre the grid calls water in that cell and in all 8 neighbour cells, so
+the mark does not sit on the shoreline. No position was invented: every new point is a cell centre
+of the same shipped grid (`apps/api/app/data/land_mask_1km.bin.z`).
+
+| Mark | Files | Old position | New position | Moved |
+| --- | --- | --- | --- | --- |
+| Blakely Island | day 1 long, day 1 short | 48.5603, -122.8024 | 48.5542, -122.8375 | 2.7 km |
+| Lopez Island | day 1 long, day 1 short | 48.4789, -122.8919 | 48.4458, -122.9375 | 5.0 km |
+| Long Island | day 1 long | 48.4413, -122.9227 | 48.4375, -122.9375 | 1.2 km |
+| San Juan Island | day 1 long | 48.5333, -123.0833 | 48.5792, -123.0292 | 6.5 km |
+| Stuart Island | day 2 long, day 2 short | 48.6815, -123.2044 | 48.6958, -123.1792 | 2.4 km |
+| Waldron Island | day 2 long, day 2 short | 48.7029, -123.0257 | 48.6875, -123.0542 | 2.7 km |
+| Patos Island | day 2 long, day 2 short | 48.7844, -122.9566 | 48.8042, -122.9542 | 2.2 km |
+| Matia Island | day 2 long | 48.7478, -122.8385 | 48.7458, -122.8542 | 1.2 km |
+| Orcas Island | day 2 long | 48.6542, -122.8781 | 48.6042, -122.8458 | 6.0 km |
+
+A test in `apps/api/tests/test_course_fixtures.py` checks every mark in the four files against the
+shipped land grid, so a mark on land fails the suite.
+
 Two consequences to keep in mind:
 
 - **A mark is a place, not a buoy.** The start, the finish and the rounding marks move on the day.

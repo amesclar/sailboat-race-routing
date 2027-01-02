@@ -316,6 +316,7 @@ def check(
         findings.extend(_waypoint_findings(waypoints, obstacles))
     if mask is not None:
         findings.extend(_mask_findings(positions, mask))
+    findings.extend(_mark_land_findings(marks, obstacles, mask))
     if depth is not None:
         findings.extend(_gap_findings(positions, depth))
     if obstacles is None and mask is None:
@@ -397,6 +398,50 @@ def _first_land_crossing(start: Position, end: Position, mask: LandGrid) -> Posi
         if run_start > 0 and index < len(samples) and run_length >= LAND_MIN_SAMPLES:
             return samples[run_start]
     return None
+
+
+def _mark_land_findings(
+    marks: tuple[RoundMark, ...], obstacles: ObstacleSet | None, mask: LandGrid | None
+) -> list[Finding]:
+    """Every mark that sits on land, once per mark (SCRUM-1135).
+
+    A leg's land crossing ignores a land run that touches a segment's end, which leaves a mark
+    placed on the shoreline or inside an island unreported. The mark's own position is therefore
+    tested here: against the land grid and against every land polygon outside its holes, so one
+    finding names the mark and the source that called the position land.
+    """
+    findings: list[Finding] = []
+    for position, mark in enumerate(marks, start=1):
+        number = mark.number if mark.number is not None else position
+        named = mark.label or mark.name
+        reasons: list[str] = []
+        if obstacles is not None:
+            for obstacle in obstacles.obstacles:
+                if obstacle.kind != "land":
+                    continue
+                if _point_in_ring(mark.position, obstacle.ring) and not _in_a_hole(
+                    mark.position, obstacle.holes
+                ):
+                    reasons.append(
+                        f"the mark position is inside the land polygon at {obstacle.name}"
+                    )
+        if mask is not None and mask.is_land(*mark.position):
+            reasons.append(f"the {mask.source} calls the 1 km cell at this point land")
+        if not reasons:
+            continue
+        findings.append(
+            Finding(
+                level="blocking",
+                code="mark_on_land",
+                message=f"{named} is on land.",
+                latitude=mark.position[0],
+                longitude=mark.position[1],
+                subject=mark.name,
+                evidence=f"{named} ({mark.name}): " + "; ".join(reasons),
+                anchor=Anchor(kind="mark", id=mark.label or f"M{number:02d}"),
+            )
+        )
+    return findings
 
 
 def _mask_findings(positions: list[Position], mask: LandGrid) -> list[Finding]:
